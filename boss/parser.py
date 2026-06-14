@@ -1,6 +1,6 @@
 #从岗位详情链接里提取岗位 ID
 import re  # 导入 re 模块，用来通过正则表达式提取岗位 ID
-
+from boss.cities import get_all_city_names  # 从 boss.cities 导入所有城市名，用来提纯岗位城市字段
 
 def extract_job_id(job_url: str) -> str:  # 定义函数：从 BOSS 岗位详情链接中提取岗位唯一 ID
     if not job_url:  # 如果传入的链接为空
@@ -145,6 +145,21 @@ def parse_sider_company_text(text: str) -> dict:  # 定义函数：从右侧公�
     }  # 结束返回字典
 
 
+
+
+def extract_clean_city(text: str) -> str:  # 定义函数：从混合文本中提取干净城市名
+    cleaned = clean_text(text)  # 先清洗输入文本
+
+    city_names = get_all_city_names()  # 获取 BOSS 城市接口返回的所有城市名
+
+    for city_name in city_names:  # 遍历城市名列表，列表已经按长度倒序排列
+        if city_name and city_name in cleaned:  # 如果当前城市名出现在文本中
+            return city_name  # 返回匹配到的城市名
+
+    return cleaned.strip()  # 如果没有匹配到城市名，就返回原文本
+
+
+
 #——————————————————————————————————————————————
 
 def parse_job_meta_text(text: str) -> dict:  # 定义函数：从岗位顶部区域文本中解析城市、经验、学历
@@ -186,7 +201,7 @@ def parse_job_meta_text(text: str) -> dict:  # 定义函数：从岗位顶部区
         if education:  # 如果识别到了学历要求
             city = city.replace(education, "")  # 从城市文本里删除学历要求
 
-        city = city.strip()  # 去掉城市文本首尾空格
+        city = extract_clean_city(city)  # 从混合城市文本中提取干净城市名
 
     return {  # 返回岗位元信息字典
         "city": city,  # 返回城市

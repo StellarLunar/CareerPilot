@@ -1,0 +1,8 @@
+{
+  "allowed_cities": ["深圳", "广州"],
+  "min_salary_k": 4,
+  "blocked_title_words": ["客服", "电话", "地推", "主播"],
+  "blocked_description_words": ["电话邀约", "电销", "外包", "培训贷", "贷款"],
+  "blocked_educations": ["高中", "中专", "中技"],
+  "blocked_experiences": ["3-5年","5-10年", "10年以上"]
+}
