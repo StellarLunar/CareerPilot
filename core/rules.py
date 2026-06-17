@@ -1,7 +1,8 @@
 #硬过滤规则
 
-from dataclasses import dataclass  # 导入 dataclass，用来定义过滤配置和过滤结果
-import json  # 导入 json，用来读取过滤规则配置文件
+import json  # 导入 json，用来读取过滤规则配置
+import re  # 导入 re，用来解析薪资里的数字
+from dataclasses import dataclass  # 导入 dataclass，用来定义过滤配置和结果
 from pathlib import Path  # 导入 Path，用来处理配置文件路径
 
 
@@ -88,23 +89,19 @@ def contains_any(text: str, words: list[str] | None) -> str:  # 定义函数：�
     return ""  # 如果没有命中任何关键词，返回空字符串
 
 
-def salary_max_k(salary: str) -> int:  # 定义函数：从薪资文本中提取最高薪资 K
-    text = salary.upper().replace(" ", "")  # 把薪资文本转大写并去掉空格
+def salary_min_k(salary: str) -> int:  # 定义函数，用来解析岗位薪资里的最低月薪 K 值
+    text = get_text({"salary": salary}, "salary")  # 复用文本清洗函数，保证薪资是字符串
+    match = re.search(r"(\d+)\s*-\s*\d+\s*K", text, re.IGNORECASE)  # 匹配类似 7-12K 或 7 - 12K 的薪资
 
-    if "K" not in text:  # 如果薪资文本不包含 K
-        return 0  # 返回 0，表示无法识别
+    if match:  # 如果匹配到了区间薪资
+        return int(match.group(1))  # 返回区间里的最低薪资
 
-    before_k = text.split("K")[0]  # 取 K 前面的部分
+    match = re.search(r"(\d+)\s*K", text, re.IGNORECASE)  # 匹配类似 10K 这种单值薪资
 
-    if "-" in before_k:  # 如果是区间薪资，例如 10-15K
-        max_text = before_k.split("-")[-1]  # 取区间右侧作为最高薪资
-    else:  # 如果不是区间薪资
-        max_text = before_k  # 直接使用 K 前面的数字
+    if match:  # 如果匹配到了单值薪资
+        return int(match.group(1))  # 返回这个单值薪资
 
-    if not max_text.isdigit():  # 如果最高薪资不是纯数字
-        return 0  # 返回 0，表示无法识别
-
-    return int(max_text)  # 返回最高薪资整数
+    return 0  # 如果无法解析薪资，就返回 0
 
 
 def filter_job(job: dict, config: FilterConfig) -> FilterResult:  # 定义函数：过滤单个岗位
@@ -145,9 +142,9 @@ def filter_job(job: dict, config: FilterConfig) -> FilterResult:  # 定义函数
     if blocked_experience:  # 如果经验命中过高列表
         reasons.append(f"经验要求过高: {blocked_experience}")  # 添加经验过高原因
 
-    max_salary = salary_max_k(salary)  # 提取最高薪资
+    min_salary = salary_min_k(salary)  # 解析岗位最低月薪
 
-    if max_salary and max_salary < config.min_salary_k:  # 如果最高薪资低于最低薪资要求
-        reasons.append(f"薪资过低: {salary}")  # 添加薪资过低原因
+    if min_salary and min_salary < config.min_salary_k:  # 如果最低月薪低于配置要求
+        reasons.append(f"薪资过低: {salary}")  # 记录薪资过低原因
 
     return FilterResult(passed=len(reasons) == 0, reasons=reasons)  # 返回过滤结果

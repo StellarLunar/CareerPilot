@@ -1,0 +1,1234 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CareerPilot 数据抓取</title>
+  <style>
+    :root {
+      --bg: #f6f8fb;
+      --panel: #ffffff;
+      --panel-soft: #f9fbfd;
+      --line: #e5ebf2;
+      --line-strong: #cbd5e1;
+      --text: #182235;
+      --muted: #657287;
+      --faint: #94a3b8;
+      --teal: #0f9f9a;
+      --teal-dark: #087c78;
+      --teal-soft: #e9f8f6;
+      --green: #15935f;
+      --green-soft: #eaf8f1;
+      --orange: #f28532;
+      --orange-soft: #fff3e8;
+      --red: #dc4c4c;
+      --red-soft: #fff0f0;
+      --blue: #2f7ed8;
+      --blue-soft: #edf5ff;
+      --shadow: 0 14px 36px rgba(15, 23, 42, 0.08);
+      --radius: 8px;
+      font-family: "Microsoft YaHei", "PingFang SC", Arial, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-width: 1280px;
+      height: 100vh;
+      overflow: hidden;
+      color: var(--text);
+      background: var(--bg);
+    }
+
+    button,
+    input,
+    select {
+      font: inherit;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    .topbar {
+      height: 72px;
+      display: grid;
+      grid-template-columns: 240px 280px 180px 1fr auto;
+      gap: 18px;
+      align-items: center;
+      padding: 0 22px;
+      background: rgba(255, 255, 255, 0.95);
+      border-bottom: 1px solid var(--line);
+      box-shadow: 0 1px 12px rgba(15, 23, 42, 0.04);
+      position: relative;
+      z-index: 5;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-weight: 800;
+      font-size: 23px;
+      color: var(--teal-dark);
+    }
+
+    .brand-mark {
+      width: 34px;
+      height: 34px;
+      display: grid;
+      place-items: center;
+      border-radius: 8px;
+      color: white;
+      background: linear-gradient(135deg, var(--teal), #0d7775);
+      font-weight: 900;
+    }
+
+    .chip,
+    .searchbox,
+    .top-actions button,
+    .button {
+      height: 44px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--panel);
+    }
+
+    .chip {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 0 14px;
+      color: var(--muted);
+      background: var(--panel-soft);
+    }
+
+    .chip strong {
+      max-width: 190px;
+      overflow: hidden;
+      color: var(--text);
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 0 4px rgba(21, 147, 95, 0.12);
+    }
+
+    .searchbox {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      max-width: 560px;
+      margin-left: auto;
+      padding: 0 14px;
+      color: var(--faint);
+    }
+
+    .searchbox input {
+      width: 100%;
+      border: 0;
+      outline: 0;
+      background: transparent;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .button,
+    .primary-button,
+    .danger-button,
+    .top-actions button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-width: 92px;
+      padding: 0 14px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      cursor: pointer;
+      color: var(--text);
+      background: var(--panel);
+      transition: 0.16s ease;
+    }
+
+    .button:hover,
+    .top-actions button:hover {
+      border-color: var(--line-strong);
+      box-shadow: 0 8px 18px rgba(15, 23, 42, 0.06);
+    }
+
+    .primary-button {
+      min-height: 44px;
+      border-color: transparent;
+      color: white;
+      background: linear-gradient(135deg, var(--teal), var(--teal-dark));
+      box-shadow: 0 12px 24px rgba(15, 159, 154, 0.22);
+    }
+
+    .danger-button {
+      min-height: 44px;
+      color: var(--red);
+      border-color: rgba(220, 76, 76, 0.28);
+      background: var(--red-soft);
+    }
+
+    .layout {
+      height: calc(100vh - 72px);
+      display: grid;
+      grid-template-columns: 250px minmax(980px, 1fr);
+      background: var(--bg);
+    }
+
+    .sidebar,
+    .main {
+      min-height: 0;
+      overflow: hidden;
+      background: var(--panel);
+    }
+
+    .sidebar {
+      padding: 22px 18px;
+      border-right: 1px solid var(--line);
+    }
+
+    .side-title {
+      margin: 0 0 16px;
+      font-size: 18px;
+      font-weight: 800;
+    }
+
+    .nav-list {
+      display: grid;
+      gap: 8px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .nav-link {
+      min-height: 42px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 0 12px;
+      border-radius: var(--radius);
+      color: var(--muted);
+    }
+
+    .nav-link.active {
+      color: var(--teal-dark);
+      background: var(--teal-soft);
+      font-weight: 800;
+    }
+
+    .nav-link:hover {
+      background: #f1f5f9;
+    }
+
+    .divider {
+      height: 1px;
+      margin: 18px 0;
+      background: var(--line);
+    }
+
+    .info-card {
+      padding: 14px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      color: var(--muted);
+      background: var(--panel-soft);
+      line-height: 1.7;
+      font-size: 13px;
+    }
+
+    .main {
+      display: grid;
+      grid-template-rows: auto 1fr;
+      background: var(--bg);
+    }
+
+    .page-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      padding: 20px 24px 16px;
+      background: var(--bg);
+    }
+
+    .page-title {
+      margin: 0 0 6px;
+      font-size: 24px;
+      font-weight: 900;
+    }
+
+    .page-subtitle {
+      margin: 0;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .content {
+      min-height: 0;
+      overflow: auto;
+      display: grid;
+      grid-template-rows: auto auto;
+      gap: 18px;
+      padding: 0 24px 24px;
+    }
+
+    .dashboard-grid {
+      display: grid;
+      grid-template-columns: 340px minmax(380px, 1fr) 360px;
+      gap: 18px;
+      align-items: stretch;
+    }
+
+    .panel,
+    .table-panel {
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--panel);
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.04);
+    }
+
+    .panel {
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      min-height: 480px;
+    }
+
+    .panel-header,
+    .table-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 16px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .panel-header h2,
+    .table-header h2 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 900;
+    }
+
+    .panel-body {
+      min-height: 0;
+      overflow: auto;
+      display: grid;
+      align-content: start;
+      gap: 14px;
+      padding: 16px;
+    }
+
+    .field {
+      display: grid;
+      gap: 7px;
+    }
+
+    .field label {
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .field input,
+    .field select {
+      width: 100%;
+      height: 40px;
+      padding: 0 11px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      outline: 0;
+      color: var(--text);
+      background: var(--panel);
+    }
+
+    .switch-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 42px;
+      padding: 0 11px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      color: var(--muted);
+      background: var(--panel-soft);
+      font-size: 13px;
+    }
+
+    .switch-row input {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--teal);
+    }
+
+    .panel-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      padding: 14px 16px;
+      border-top: 1px solid var(--line);
+      background: var(--panel-soft);
+    }
+
+    .status-card {
+      display: grid;
+      gap: 14px;
+      padding: 16px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: linear-gradient(180deg, rgba(233, 248, 246, 0.72), white);
+    }
+
+    .status-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      width: fit-content;
+      min-height: 28px;
+      padding: 0 10px;
+      border-radius: 6px;
+      color: var(--teal-dark);
+      background: var(--teal-soft);
+      font-weight: 900;
+      font-size: 13px;
+    }
+
+    .status-pill.running {
+      color: var(--green);
+      background: var(--green-soft);
+    }
+
+    .status-pill.paused {
+      color: var(--orange);
+      background: var(--orange-soft);
+    }
+
+    .status-pill.stopped {
+      color: var(--red);
+      background: var(--red-soft);
+    }
+
+    .progress-shell {
+      height: 10px;
+      overflow: hidden;
+      border-radius: 999px;
+      background: #e8eef5;
+    }
+
+    .progress-bar {
+      width: 0;
+      height: 100%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, var(--teal), var(--green));
+      transition: width 0.2s ease;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+    }
+
+    .stat {
+      padding: 13px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--panel);
+    }
+
+    .stat strong {
+      display: block;
+      font-size: 24px;
+      line-height: 1;
+    }
+
+    .stat span {
+      display: block;
+      margin-top: 6px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .task-meta {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .meta-item {
+      padding: 12px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--panel-soft);
+    }
+
+    .meta-item small {
+      display: block;
+      margin-bottom: 4px;
+      color: var(--muted);
+    }
+
+    .meta-item strong {
+      font-size: 14px;
+    }
+
+    .safety-list,
+    .log-list {
+      display: grid;
+      gap: 10px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .safety-item {
+      display: grid;
+      grid-template-columns: 20px 1fr;
+      gap: 10px;
+      align-items: start;
+      padding: 12px;
+      border: 1px solid rgba(242, 133, 50, 0.24);
+      border-radius: var(--radius);
+      color: #61411f;
+      background: var(--orange-soft);
+      line-height: 1.55;
+      font-size: 13px;
+    }
+
+    .safety-item span {
+      width: 20px;
+      height: 20px;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      color: white;
+      background: var(--orange);
+      font-size: 12px;
+      font-weight: 900;
+    }
+
+    .check-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 42px;
+      padding: 0 11px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      color: var(--muted);
+      background: var(--panel-soft);
+      font-size: 13px;
+    }
+
+    .check-row input {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--teal);
+    }
+
+    .log-box {
+      min-height: 168px;
+      max-height: 210px;
+      overflow: auto;
+      padding: 12px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: #111827;
+      color: #d1fae5;
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 12px;
+      line-height: 1.7;
+    }
+
+    .log-line {
+      white-space: nowrap;
+    }
+
+    .table-panel {
+      overflow: hidden;
+    }
+
+    .table-wrap {
+      overflow: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 920px;
+    }
+
+    th,
+    td {
+      padding: 13px 16px;
+      border-bottom: 1px solid var(--line);
+      text-align: left;
+      font-size: 13px;
+      vertical-align: middle;
+    }
+
+    th {
+      color: var(--muted);
+      background: var(--panel-soft);
+      font-weight: 900;
+    }
+
+    td strong {
+      display: block;
+      margin-bottom: 4px;
+      font-size: 14px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      min-height: 26px;
+      padding: 0 9px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .badge.green {
+      color: var(--green);
+      background: var(--green-soft);
+    }
+
+    .badge.orange {
+      color: var(--orange);
+      background: var(--orange-soft);
+    }
+
+    .badge.gray {
+      color: var(--muted);
+      background: #eef2f7;
+    }
+
+    .toast {
+      position: fixed;
+      right: 22px;
+      bottom: 22px;
+      max-width: 420px;
+      padding: 13px 16px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      color: var(--text);
+      background: var(--panel);
+      box-shadow: var(--shadow);
+      opacity: 0;
+      transform: translateY(8px);
+      pointer-events: none;
+      transition: 0.18s ease;
+      z-index: 20;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="./index.html">
+      <span class="brand-mark">C</span>
+      <span>CareerPilot</span>
+    </a>
+    <a class="chip" href="./resumes.html">
+      <span>当前简历</span>
+      <strong id="activeResumeName">正在读取</strong>
+    </a>
+    <div class="chip">
+      <span class="dot" id="aiDot"></span>
+      <span id="aiStatusText">AI 状态：读取中</span>
+    </div>
+    <label class="searchbox">
+      <span>任务搜索</span>
+      <input id="searchInput" type="search" placeholder="搜索关键词、城市或任务日志">
+    </label>
+    <div class="top-actions">
+      <a class="button" href="./index.html">返回岗位</a>
+      <button id="refreshBtn" type="button">刷新状态</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <aside class="sidebar">
+      <h2 class="side-title">工作区</h2>
+      <nav class="nav-list" aria-label="主导航">
+        <a class="nav-link" href="./index.html"><span>岗位工作台</span><span>返回</span></a>
+        <a class="nav-link" href="./resumes.html"><span>简历库</span><span>进入</span></a>
+        <a class="nav-link active" href="./crawl.html"><span>数据抓取</span><span>当前</span></a>
+        <a class="nav-link placeholder-link" href="#"><span>设置</span><span>预留</span></a>
+      </nav>
+      <div class="divider"></div>
+      <div class="info-card">
+        <strong>抓取原则</strong><br>
+        当前页面只作为本地任务控制台。真实抓取需要你确认登录状态，并使用低频随机间隔。
+      </div>
+    </aside>
+
+    <section class="main">
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">数据抓取</h1>
+          <p class="page-subtitle">配置本地岗位抓取任务，观察运行状态和最近结果。</p>
+        </div>
+        <span class="status-pill" id="connectionState">本地控制台</span>
+      </div>
+
+      <div class="content">
+        <div class="dashboard-grid">
+          <article class="panel">
+            <div class="panel-header">
+              <h2>抓取配置</h2>
+              <span class="badge gray">Boss 直聘</span>
+            </div>
+            <div class="panel-body">
+              <div class="field">
+                <label for="sourceInput">数据源</label>
+                <select id="sourceInput">
+                  <option value="boss">Boss 直聘</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="keywordInput">关键词</label>
+                <input id="keywordInput" type="text" value="前端开发">
+              </div>
+              <div class="field">
+                <label for="cityInput">城市</label>
+                <input id="cityInput" type="text" value="深圳">
+              </div>
+              <div class="field">
+                <label for="pageLimitInput">页数上限</label>
+                <select id="pageLimitInput">
+                  <option value="1">1 页</option>
+                  <option value="2">2 页</option>
+                  <option value="3" selected>3 页</option>
+                  <option value="5">5 页</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="intervalInput">抓取间隔</label>
+                <select id="intervalInput">
+                  <option value="8-15" selected>8-15 秒</option>
+                  <option value="12-20">12-20 秒</option>
+                  <option value="20-35">20-35 秒</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="riskModeInput">风控模式</label>
+                <select id="riskModeInput">
+                  <option value="conservative" selected>保守</option>
+                  <option value="normal">普通</option>
+                </select>
+              </div>
+              <label class="switch-row">
+                <span>只抓新岗位</span>
+                <input id="newOnlyInput" type="checkbox" checked>
+              </label>
+              <label class="switch-row">
+                <span>抓取详情页</span>
+                <input id="detailInput" type="checkbox" checked>
+              </label>
+            </div>
+            <div class="panel-actions">
+              <button class="button" id="previewBtn" type="button">预览任务</button>
+              <button class="primary-button" id="startBtn" type="button">开始抓取</button>
+            </div>
+          </article>
+
+          <article class="panel">
+            <div class="panel-header">
+              <h2>当前任务</h2>
+              <span class="status-pill" id="taskStatus">未开始</span>
+            </div>
+            <div class="panel-body">
+              <div class="status-card">
+                <div class="status-row">
+                  <strong id="taskTitle">等待配置任务</strong>
+                  <span id="progressText">0%</span>
+                </div>
+                <div class="progress-shell">
+                  <div class="progress-bar" id="progressBar"></div>
+                </div>
+                <div class="task-meta">
+                  <div class="meta-item">
+                    <small>当前页</small>
+                    <strong id="currentPageText">0 / 3</strong>
+                  </div>
+                  <div class="meta-item">
+                    <small>当前岗位</small>
+                    <strong id="currentJobText">未开始</strong>
+                  </div>
+                </div>
+              </div>
+
+              <div class="stats-grid">
+                <div class="stat">
+                  <strong id="crawledCount">0</strong>
+                  <span>已抓取</span>
+                </div>
+                <div class="stat">
+                  <strong id="newCount">0</strong>
+                  <span>新增</span>
+                </div>
+                <div class="stat">
+                  <strong id="duplicateCount">0</strong>
+                  <span>重复</span>
+                </div>
+                <div class="stat">
+                  <strong id="filteredCount">0</strong>
+                  <span>过滤</span>
+                </div>
+              </div>
+
+              <div class="log-box" id="logBox">
+                <div class="log-line">[ready] 等待创建本地抓取任务</div>
+              </div>
+            </div>
+            <div class="panel-actions">
+              <button class="button" id="pauseBtn" type="button" disabled>暂停</button>
+              <button class="danger-button" id="stopBtn" type="button" disabled>停止</button>
+            </div>
+          </article>
+
+          <article class="panel">
+            <div class="panel-header">
+              <h2>风控提醒</h2>
+              <span class="badge orange">保守优先</span>
+            </div>
+            <div class="panel-body">
+              <ul class="safety-list">
+                <li class="safety-item"><span>!</span><div>请确认已经手动登录，不在页面里保存账号密码。</div></li>
+                <li class="safety-item"><span>!</span><div>使用低频随机间隔，不连续快速打开详情页。</div></li>
+                <li class="safety-item"><span>!</span><div>出现验证码、滑块、异常跳转时立即停止。</div></li>
+              </ul>
+              <label class="check-row">
+                <span>已手动确认登录状态</span>
+                <input class="safety-check" type="checkbox">
+              </label>
+              <label class="check-row">
+                <span>同意使用低频随机间隔</span>
+                <input class="safety-check" type="checkbox">
+              </label>
+              <label class="check-row">
+                <span>异常时立即停止任务</span>
+                <input class="safety-check" type="checkbox">
+              </label>
+              <div class="info-card">
+                <strong>下一版接入点</strong><br>
+                前端会调用本地 FastAPI 任务接口，后端再调现有抓取脚本。当前版本不直接访问 Boss。
+              </div>
+            </div>
+            <div class="panel-actions">
+              <button class="button" id="clearLogBtn" type="button">清空日志</button>
+            </div>
+          </article>
+        </div>
+
+        <article class="table-panel">
+          <div class="table-header">
+            <h2>最近抓取结果</h2>
+            <span class="badge gray" id="resultCount">0 条</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>职位</th>
+                  <th>公司</th>
+                  <th>薪资</th>
+                  <th>城市</th>
+                  <th>状态</th>
+                  <th>时间</th>
+                </tr>
+              </thead>
+              <tbody id="resultBody">
+                <tr>
+                  <td colspan="6" style="text-align:center;color:var(--muted);">暂无抓取结果</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const API_BASE = localStorage.getItem("careerpilot_api_base") || "http://127.0.0.1:8000";
+
+    const state = {
+      running: false,
+      paused: false,
+      timer: null,
+      step: 0,
+      totalSteps: 12,
+      crawled: 0,
+      added: 0,
+      duplicated: 0,
+      filtered: 0,
+      results: [],
+    };
+
+    const dom = {
+      activeResumeName: document.querySelector("#activeResumeName"),
+      aiStatusText: document.querySelector("#aiStatusText"),
+      aiDot: document.querySelector("#aiDot"),
+      refreshBtn: document.querySelector("#refreshBtn"),
+      searchInput: document.querySelector("#searchInput"),
+      keywordInput: document.querySelector("#keywordInput"),
+      cityInput: document.querySelector("#cityInput"),
+      pageLimitInput: document.querySelector("#pageLimitInput"),
+      intervalInput: document.querySelector("#intervalInput"),
+      riskModeInput: document.querySelector("#riskModeInput"),
+      newOnlyInput: document.querySelector("#newOnlyInput"),
+      detailInput: document.querySelector("#detailInput"),
+      previewBtn: document.querySelector("#previewBtn"),
+      startBtn: document.querySelector("#startBtn"),
+      pauseBtn: document.querySelector("#pauseBtn"),
+      stopBtn: document.querySelector("#stopBtn"),
+      clearLogBtn: document.querySelector("#clearLogBtn"),
+      taskStatus: document.querySelector("#taskStatus"),
+      taskTitle: document.querySelector("#taskTitle"),
+      progressText: document.querySelector("#progressText"),
+      progressBar: document.querySelector("#progressBar"),
+      currentPageText: document.querySelector("#currentPageText"),
+      currentJobText: document.querySelector("#currentJobText"),
+      crawledCount: document.querySelector("#crawledCount"),
+      newCount: document.querySelector("#newCount"),
+      duplicateCount: document.querySelector("#duplicateCount"),
+      filteredCount: document.querySelector("#filteredCount"),
+      logBox: document.querySelector("#logBox"),
+      resultBody: document.querySelector("#resultBody"),
+      resultCount: document.querySelector("#resultCount"),
+      toast: document.querySelector("#toast"),
+      safetyChecks: document.querySelectorAll(".safety-check"),
+    };
+
+    function escapeHtml(value) {
+      const text = String(value ?? "");
+      const map = { "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" };
+      return text.replace(/[&<>"']/g, (char) => map[char]);
+    }
+
+    function showToast(message) {
+      dom.toast.textContent = message;
+      dom.toast.classList.add("show");
+      window.clearTimeout(showToast.timer);
+      showToast.timer = window.setTimeout(() => dom.toast.classList.remove("show"), 2600);
+    }
+
+    async function apiFetch(path) {
+      const response = await fetch(`${API_BASE}${path}`);
+      if (!response.ok) {
+        throw new Error(`请求失败：${response.status}`);
+      }
+      return response.json();
+    }
+
+    function bindEvents() {
+      dom.refreshBtn.addEventListener("click", loadStatus);
+      dom.previewBtn.addEventListener("click", previewTask);
+      dom.startBtn.addEventListener("click", startTask);
+      dom.pauseBtn.addEventListener("click", togglePause);
+      dom.stopBtn.addEventListener("click", stopTask);
+      dom.clearLogBtn.addEventListener("click", clearLog);
+      dom.searchInput.addEventListener("input", filterResults);
+      dom.safetyChecks.forEach((check) => check.addEventListener("change", updateStartState));
+      document.querySelectorAll(".placeholder-link").forEach((link) => {
+        link.addEventListener("click", (event) => {
+          event.preventDefault();
+          showToast("设置页面下一轮再单独实现。");
+        });
+      });
+    }
+
+    async function loadStatus() {
+      await Promise.allSettled([loadAiConfig(), loadActiveResume()]);
+      addLog("status", "已刷新本地控制台状态");
+      showToast("状态已刷新。");
+    }
+
+    async function loadAiConfig() {
+      try {
+        const config = await apiFetch("/api/ai/config");
+        dom.aiStatusText.textContent = config.ready ? "AI 状态：就绪" : "AI 状态：未配置";
+        dom.aiDot.style.background = config.ready ? "var(--green)" : "var(--orange)";
+      } catch (error) {
+        dom.aiStatusText.textContent = "AI 状态：连接失败";
+        dom.aiDot.style.background = "var(--orange)";
+      }
+    }
+
+    async function loadActiveResume() {
+      try {
+        const resume = await apiFetch("/api/resumes/active/current");
+        dom.activeResumeName.textContent = resume.name || "未命名简历";
+      } catch (error) {
+        dom.activeResumeName.textContent = "未启用简历";
+      }
+    }
+
+    function getConfig() {
+      return {
+        keyword: dom.keywordInput.value.trim() || "前端开发",
+        city: dom.cityInput.value.trim() || "深圳",
+        pages: Number(dom.pageLimitInput.value),
+        interval: dom.intervalInput.value,
+        riskMode: dom.riskModeInput.value === "conservative" ? "保守" : "普通",
+        newOnly: dom.newOnlyInput.checked,
+        detail: dom.detailInput.checked,
+      };
+    }
+
+    function safetyReady() {
+      return Array.from(dom.safetyChecks).every((check) => check.checked);
+    }
+
+    function updateStartState() {
+      dom.startBtn.disabled = state.running ? false : !safetyReady();
+    }
+
+    function previewTask() {
+      const config = getConfig();
+      addLog("preview", `任务预览：${config.city} / ${config.keyword} / ${config.pages} 页 / ${config.interval} / ${config.riskMode}`);
+      showToast("任务预览已写入日志。");
+    }
+
+    function startTask() {
+      if (!safetyReady()) {
+        showToast("请先勾选全部风控确认项。");
+        return;
+      }
+      if (state.running && state.paused) {
+        resumeTask();
+        return;
+      }
+      if (state.running) {
+        showToast("任务正在运行中。");
+        return;
+      }
+      resetTask();
+      state.running = true;
+      state.paused = false;
+      dom.startBtn.textContent = "运行中";
+      dom.pauseBtn.disabled = false;
+      dom.stopBtn.disabled = false;
+      updateTaskStatus("运行中", "running");
+      addLog("start", "已创建本地抓取任务，本版为前端模拟运行");
+      state.timer = window.setInterval(runStep, 650);
+    }
+
+    function resumeTask() {
+      state.paused = false;
+      dom.startBtn.textContent = "运行中";
+      dom.pauseBtn.textContent = "暂停";
+      updateTaskStatus("运行中", "running");
+      addLog("resume", "任务已继续");
+      state.timer = window.setInterval(runStep, 650);
+    }
+
+    function togglePause() {
+      if (!state.running) {
+        return;
+      }
+      if (state.paused) {
+        resumeTask();
+        return;
+      }
+      state.paused = true;
+      window.clearInterval(state.timer);
+      dom.startBtn.textContent = "继续抓取";
+      dom.pauseBtn.textContent = "继续";
+      updateTaskStatus("已暂停", "paused");
+      addLog("pause", "任务已暂停");
+    }
+
+    function stopTask() {
+      if (!state.running) {
+        return;
+      }
+      window.clearInterval(state.timer);
+      state.running = false;
+      state.paused = false;
+      dom.startBtn.textContent = "开始抓取";
+      dom.pauseBtn.textContent = "暂停";
+      dom.pauseBtn.disabled = true;
+      dom.stopBtn.disabled = true;
+      updateTaskStatus("已停止", "stopped");
+      addLog("stop", "任务已手动停止");
+      showToast("任务已停止。");
+    }
+
+    function resetTask() {
+      window.clearInterval(state.timer);
+      state.step = 0;
+      state.crawled = 0;
+      state.added = 0;
+      state.duplicated = 0;
+      state.filtered = 0;
+      state.results = [];
+      dom.logBox.innerHTML = "";
+      renderStats();
+      renderResults();
+    }
+
+    function runStep() {
+      const config = getConfig();
+      state.step += 1;
+      state.crawled += 1;
+      const page = Math.min(config.pages, Math.max(1, Math.ceil(state.step / 4)));
+      const sample = makeSampleResult(config, state.step);
+      state.results.unshift(sample);
+      if (sample.status === "新增") {
+        state.added += 1;
+      } else if (sample.status === "重复") {
+        state.duplicated += 1;
+      } else {
+        state.filtered += 1;
+      }
+      dom.taskTitle.textContent = `${config.city} ${config.keyword}`;
+      dom.currentPageText.textContent = `${page} / ${config.pages}`;
+      dom.currentJobText.textContent = sample.title;
+      addLog("crawl", `第 ${page} 页：${sample.title} / ${sample.company} / ${sample.status}`);
+      renderStats();
+      renderResults();
+      if (state.step >= state.totalSteps) {
+        finishTask();
+      }
+    }
+
+    function finishTask() {
+      window.clearInterval(state.timer);
+      state.running = false;
+      state.paused = false;
+      dom.startBtn.textContent = "开始抓取";
+      dom.pauseBtn.textContent = "暂停";
+      dom.pauseBtn.disabled = true;
+      dom.stopBtn.disabled = true;
+      updateTaskStatus("已完成", "running");
+      addLog("done", "模拟任务完成，真实抓取接口下一版接入");
+      showToast("模拟抓取任务已完成。");
+    }
+
+    function makeSampleResult(config, step) {
+      const titles = ["前端开发工程师", "Web 前端工程师", "Vue 前端开发", "React 前端工程师", "前端实习生", "全栈开发工程师"];
+      const companies = ["智联科技", "云拓信息技术", "未来视界科技", "汇智创新", "深思未来科技", "创想互联"];
+      const salaries = ["12-20K", "15-25K", "10-16K", "18-30K", "8-12K", "20-35K"];
+      const statuses = ["新增", "新增", "重复", "过滤"];
+      return {
+        title: `${titles[step % titles.length]} ${config.detail ? "" : "列表"}`.trim(),
+        company: companies[step % companies.length],
+        salary: salaries[step % salaries.length],
+        city: config.city,
+        status: statuses[step % statuses.length],
+        time: new Date().toLocaleTimeString("zh-CN", { hour12: false }),
+      };
+    }
+
+    function renderStats() {
+      const progress = Math.round((state.step / state.totalSteps) * 100);
+      dom.progressText.textContent = `${Math.min(progress, 100)}%`;
+      dom.progressBar.style.width = `${Math.min(progress, 100)}%`;
+      dom.crawledCount.textContent = state.crawled;
+      dom.newCount.textContent = state.added;
+      dom.duplicateCount.textContent = state.duplicated;
+      dom.filteredCount.textContent = state.filtered;
+      dom.resultCount.textContent = `${state.results.length} 条`;
+    }
+
+    function renderResults(items = state.results) {
+      if (items.length === 0) {
+        dom.resultBody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--muted);">暂无抓取结果</td></tr>';
+        return;
+      }
+      dom.resultBody.innerHTML = items.map((item) => `
+        <tr>
+          <td><strong>${escapeHtml(item.title)}</strong><span style="color:var(--muted);">Boss 直聘</span></td>
+          <td>${escapeHtml(item.company)}</td>
+          <td>${escapeHtml(item.salary)}</td>
+          <td>${escapeHtml(item.city)}</td>
+          <td><span class="badge ${badgeClass(item.status)}">${escapeHtml(item.status)}</span></td>
+          <td>${escapeHtml(item.time)}</td>
+        </tr>
+      `).join("");
+    }
+
+    function filterResults() {
+      const keyword = dom.searchInput.value.trim().toLowerCase();
+      if (!keyword) {
+        renderResults();
+        return;
+      }
+      const items = state.results.filter((item) => {
+        const text = [item.title, item.company, item.salary, item.city, item.status, item.time].join(" ").toLowerCase();
+        return text.includes(keyword);
+      });
+      renderResults(items);
+    }
+
+    function badgeClass(status) {
+      if (status === "新增") {
+        return "green";
+      }
+      if (status === "过滤") {
+        return "orange";
+      }
+      return "gray";
+    }
+
+    function updateTaskStatus(text, tone) {
+      dom.taskStatus.textContent = text;
+      dom.taskStatus.className = `status-pill ${tone || ""}`.trim();
+    }
+
+    function addLog(type, message) {
+      const time = new Date().toLocaleTimeString("zh-CN", { hour12: false });
+      const line = document.createElement("div");
+      line.className = "log-line";
+      line.textContent = `[${time}] [${type}] ${message}`;
+      dom.logBox.appendChild(line);
+      dom.logBox.scrollTop = dom.logBox.scrollHeight;
+    }
+
+    function clearLog() {
+      dom.logBox.innerHTML = '<div class="log-line">[ready] 日志已清空</div>';
+    }
+
+    bindEvents();
+    updateStartState();
+    loadStatus();
+  </script>
+</body>
+</html>

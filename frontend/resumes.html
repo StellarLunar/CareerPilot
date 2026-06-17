@@ -1,0 +1,818 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CareerPilot 简历库</title>
+  <style>
+    :root {
+      --bg: #f6f8fb;
+      --panel: #ffffff;
+      --panel-soft: #f9fbfd;
+      --line: #e5ebf2;
+      --line-strong: #cbd5e1;
+      --text: #182235;
+      --muted: #657287;
+      --faint: #94a3b8;
+      --teal: #0f9f9a;
+      --teal-dark: #087c78;
+      --teal-soft: #e9f8f6;
+      --green: #15935f;
+      --green-soft: #eaf8f1;
+      --orange: #f28532;
+      --blue: #2f7ed8;
+      --shadow: 0 14px 36px rgba(15, 23, 42, 0.08);
+      --radius: 8px;
+      font-family: "Microsoft YaHei", "PingFang SC", Arial, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-width: 1180px;
+      height: 100vh;
+      overflow: hidden;
+      color: var(--text);
+      background: var(--bg);
+    }
+
+    button,
+    input,
+    textarea {
+      font: inherit;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    .topbar {
+      height: 72px;
+      display: grid;
+      grid-template-columns: 240px 280px 180px 1fr auto;
+      gap: 18px;
+      align-items: center;
+      padding: 0 22px;
+      background: rgba(255, 255, 255, 0.95);
+      border-bottom: 1px solid var(--line);
+      box-shadow: 0 1px 12px rgba(15, 23, 42, 0.04);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-weight: 800;
+      font-size: 23px;
+      color: var(--teal-dark);
+    }
+
+    .brand-mark {
+      width: 34px;
+      height: 34px;
+      display: grid;
+      place-items: center;
+      border-radius: 8px;
+      color: white;
+      background: linear-gradient(135deg, var(--teal), #0d7775);
+      font-weight: 900;
+    }
+
+    .chip,
+    .searchbox,
+    .top-actions button {
+      height: 44px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--panel);
+    }
+
+    .chip {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 0 14px;
+      color: var(--muted);
+      background: var(--panel-soft);
+    }
+
+    .chip strong {
+      max-width: 190px;
+      overflow: hidden;
+      color: var(--text);
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 0 4px rgba(21, 147, 95, 0.12);
+    }
+
+    .searchbox {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      max-width: 560px;
+      margin-left: auto;
+      padding: 0 14px;
+      color: var(--faint);
+    }
+
+    .searchbox input {
+      width: 100%;
+      border: 0;
+      outline: 0;
+      background: transparent;
+    }
+
+    .top-actions {
+      display: flex;
+      gap: 10px;
+    }
+
+    .button,
+    .primary-button,
+    .top-actions button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 40px;
+      padding: 0 14px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      cursor: pointer;
+      color: var(--text);
+      background: var(--panel);
+      transition: 0.16s ease;
+    }
+
+    .button:hover,
+    .top-actions button:hover {
+      border-color: var(--line-strong);
+      box-shadow: 0 8px 18px rgba(15, 23, 42, 0.06);
+    }
+
+    .primary-button {
+      border-color: transparent;
+      color: white;
+      background: linear-gradient(135deg, var(--teal), var(--teal-dark));
+      box-shadow: 0 12px 24px rgba(15, 159, 154, 0.22);
+    }
+
+    .layout {
+      height: calc(100vh - 72px);
+      display: grid;
+      grid-template-columns: 250px 360px minmax(560px, 1fr);
+      background: var(--bg);
+    }
+
+    .sidebar,
+    .resume-list-column,
+    .editor-column {
+      min-height: 0;
+      overflow: hidden;
+      border-right: 1px solid var(--line);
+      background: var(--panel);
+    }
+
+    .sidebar {
+      padding: 22px 18px;
+    }
+
+    .side-title,
+    .column-title {
+      margin: 0 0 16px;
+      font-size: 18px;
+      font-weight: 800;
+    }
+
+    .nav-list {
+      display: grid;
+      gap: 8px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .nav-link {
+      min-height: 42px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 0 12px;
+      border-radius: var(--radius);
+      color: var(--muted);
+    }
+
+    .nav-link.active {
+      color: var(--teal-dark);
+      background: var(--teal-soft);
+      font-weight: 800;
+    }
+
+    .nav-link:hover {
+      background: #f1f5f9;
+    }
+
+    .divider {
+      height: 1px;
+      margin: 18px 0;
+      background: var(--line);
+    }
+
+    .info-card {
+      padding: 14px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      color: var(--muted);
+      background: var(--panel-soft);
+      line-height: 1.7;
+      font-size: 13px;
+    }
+
+    .resume-list-column {
+      display: grid;
+      grid-template-rows: auto 1fr;
+      padding: 20px;
+    }
+
+    .column-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .resume-list {
+      min-height: 0;
+      overflow: auto;
+      display: grid;
+      align-content: start;
+      gap: 12px;
+      padding-right: 4px;
+    }
+
+    .resume-card {
+      display: grid;
+      gap: 8px;
+      padding: 16px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      cursor: pointer;
+      background: var(--panel);
+      transition: 0.16s ease;
+    }
+
+    .resume-card:hover {
+      border-color: var(--line-strong);
+      box-shadow: 0 10px 22px rgba(15, 23, 42, 0.06);
+    }
+
+    .resume-card.active {
+      border-color: var(--teal);
+      background: linear-gradient(135deg, rgba(15, 159, 154, 0.08), rgba(255, 255, 255, 0.95));
+      box-shadow: inset 3px 0 0 var(--teal);
+    }
+
+    .resume-card h3 {
+      margin: 0;
+      font-size: 17px;
+    }
+
+    .muted {
+      color: var(--muted);
+      line-height: 1.6;
+      font-size: 13px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      width: fit-content;
+      min-height: 26px;
+      padding: 0 10px;
+      border-radius: 6px;
+      color: var(--green);
+      background: var(--green-soft);
+      font-weight: 800;
+      font-size: 12px;
+    }
+
+    .pill.gray {
+      color: var(--muted);
+      background: #eef2f7;
+    }
+
+    .editor-column {
+      border-right: 0;
+      padding: 20px 22px;
+      background: #fbfcfe;
+      overflow: auto;
+    }
+
+    .editor-shell {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+      min-height: calc(100vh - 112px);
+    }
+
+    .panel {
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      min-height: 0;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--panel);
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.04);
+    }
+
+    .panel-header {
+      padding: 16px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .panel-header h2 {
+      margin: 0;
+      font-size: 20px;
+    }
+
+    .form-body {
+      min-height: 0;
+      overflow: auto;
+      display: grid;
+      align-content: start;
+      gap: 14px;
+      padding: 16px;
+    }
+
+    .field {
+      display: grid;
+      gap: 7px;
+    }
+
+    .field label {
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .field input,
+    .field textarea {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      outline: 0;
+      color: var(--text);
+      background: var(--panel);
+    }
+
+    .field input {
+      height: 40px;
+      padding: 0 11px;
+    }
+
+    .field textarea {
+      min-height: 420px;
+      resize: vertical;
+      padding: 12px;
+      line-height: 1.7;
+      white-space: pre-wrap;
+    }
+
+    .panel-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      padding: 14px 16px;
+      border-top: 1px solid var(--line);
+      background: var(--panel-soft);
+    }
+
+    .preview {
+      min-height: 0;
+      overflow: auto;
+      padding: 18px;
+      color: #344256;
+      line-height: 1.75;
+      white-space: pre-wrap;
+    }
+
+    .empty {
+      display: grid;
+      place-items: center;
+      min-height: 260px;
+      padding: 30px;
+      color: var(--muted);
+      text-align: center;
+      border: 1px dashed var(--line-strong);
+      border-radius: var(--radius);
+      background: var(--panel-soft);
+    }
+
+    .toast {
+      position: fixed;
+      right: 22px;
+      bottom: 22px;
+      max-width: 420px;
+      padding: 13px 16px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      color: var(--text);
+      background: var(--panel);
+      box-shadow: var(--shadow);
+      opacity: 0;
+      transform: translateY(8px);
+      pointer-events: none;
+      transition: 0.18s ease;
+      z-index: 20;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="./index.html">
+      <span class="brand-mark">C</span>
+      <span>CareerPilot</span>
+    </a>
+    <div class="chip">
+      <span>当前简历</span>
+      <strong id="activeResumeName">正在读取</strong>
+    </div>
+    <div class="chip">
+      <span class="dot" id="aiDot"></span>
+      <span id="aiStatusText">AI 状态：读取中</span>
+    </div>
+    <label class="searchbox">
+      <span>搜索</span>
+      <input id="searchInput" type="search" placeholder="搜索简历名称或内容">
+    </label>
+    <div class="top-actions">
+      <a class="button" href="./index.html">返回岗位</a>
+      <button id="refreshBtn" type="button">刷新简历</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <aside class="sidebar">
+      <h2 class="side-title">工作区</h2>
+      <nav class="nav-list" aria-label="主导航">
+        <a class="nav-link" href="./index.html"><span>岗位工作台</span><span>返回</span></a>
+        <a class="nav-link active" href="./resumes.html"><span>简历库</span><span>当前</span></a>
+        <a class="nav-link" href="./crawl.html"><span>数据抓取</span><span>进入</span></a>
+        <a class="nav-link placeholder-link" href="#"><span>设置</span><span>预留</span></a>
+      </nav>
+      <div class="divider"></div>
+      <div class="info-card">
+        <strong>简历库</strong><br>
+        当前版本只保存 Markdown 文本。岗位匹配会读取状态为 active 的简历。
+      </div>
+    </aside>
+
+    <section class="resume-list-column">
+      <div class="column-header">
+        <h1 class="column-title" id="resumeCountTitle">简历 0 份</h1>
+        <button class="primary-button" id="newResumeBtn" type="button">新建简历</button>
+      </div>
+      <div class="resume-list" id="resumeList">
+        <div class="empty">正在读取简历库</div>
+      </div>
+    </section>
+
+    <section class="editor-column">
+      <div class="editor-shell">
+        <article class="panel">
+          <div class="panel-header">
+            <h2>简历编辑</h2>
+          </div>
+          <div class="form-body">
+            <div class="field">
+              <label for="resumeNameInput">简历名称</label>
+              <input id="resumeNameInput" type="text" placeholder="例如：前端开发应届版">
+            </div>
+            <div class="field">
+              <label for="resumeNotesInput">备注</label>
+              <input id="resumeNotesInput" type="text" placeholder="例如：面向深圳前端岗位">
+            </div>
+            <div class="field">
+              <label for="resumeContentInput">Markdown 正文</label>
+              <textarea id="resumeContentInput" placeholder="# 个人简介&#10;这里粘贴你的简历正文"></textarea>
+            </div>
+          </div>
+          <div class="panel-actions">
+            <button class="button" id="activateBtn" type="button">启用当前</button>
+            <button class="button" id="updateBtn" type="button">更新当前</button>
+            <button class="primary-button" id="createBtn" type="button">保存为新简历</button>
+          </div>
+        </article>
+
+        <article class="panel">
+          <div class="panel-header">
+            <h2>内容预览</h2>
+          </div>
+          <div class="preview" id="previewPane">选择或新建一份简历后，这里会显示正文预览。</div>
+          <div class="panel-actions">
+            <button class="button" id="copyBtn" type="button">复制正文</button>
+          </div>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const API_BASE = localStorage.getItem("careerpilot_api_base") || "http://127.0.0.1:8000";
+
+    const state = {
+      resumes: [],
+      filteredResumes: [],
+      selectedResume: null,
+      activeResume: null,
+    };
+
+    const dom = {
+      activeResumeName: document.querySelector("#activeResumeName"),
+      aiStatusText: document.querySelector("#aiStatusText"),
+      aiDot: document.querySelector("#aiDot"),
+      searchInput: document.querySelector("#searchInput"),
+      refreshBtn: document.querySelector("#refreshBtn"),
+      newResumeBtn: document.querySelector("#newResumeBtn"),
+      resumeCountTitle: document.querySelector("#resumeCountTitle"),
+      resumeList: document.querySelector("#resumeList"),
+      resumeNameInput: document.querySelector("#resumeNameInput"),
+      resumeNotesInput: document.querySelector("#resumeNotesInput"),
+      resumeContentInput: document.querySelector("#resumeContentInput"),
+      previewPane: document.querySelector("#previewPane"),
+      activateBtn: document.querySelector("#activateBtn"),
+      updateBtn: document.querySelector("#updateBtn"),
+      createBtn: document.querySelector("#createBtn"),
+      copyBtn: document.querySelector("#copyBtn"),
+      toast: document.querySelector("#toast"),
+    };
+
+    function escapeHtml(value) {
+      const text = String(value ?? "");
+      const map = { "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" };
+      return text.replace(/[&<>"']/g, (char) => map[char]);
+    }
+
+    function showToast(message) {
+      dom.toast.textContent = message;
+      dom.toast.classList.add("show");
+      window.clearTimeout(showToast.timer);
+      showToast.timer = window.setTimeout(() => dom.toast.classList.remove("show"), 2600);
+    }
+
+    async function apiFetch(path, options = {}) {
+      const response = await fetch(`${API_BASE}${path}`, {
+        headers: { "Content-Type": "application/json", ...(options.headers || {}) },
+        ...options,
+      });
+      if (!response.ok) {
+        const text = await response.text();
+        throw new Error(text || `请求失败：${response.status}`);
+      }
+      return response.json();
+    }
+
+    function bindEvents() {
+      dom.refreshBtn.addEventListener("click", loadAll);
+      dom.newResumeBtn.addEventListener("click", startNewResume);
+      dom.createBtn.addEventListener("click", createResume);
+      dom.updateBtn.addEventListener("click", updateResume);
+      dom.activateBtn.addEventListener("click", activateResume);
+      dom.copyBtn.addEventListener("click", copyContent);
+      dom.searchInput.addEventListener("input", filterResumes);
+      dom.resumeContentInput.addEventListener("input", renderPreview);
+      dom.resumeNameInput.addEventListener("input", renderPreview);
+      document.querySelectorAll(".placeholder-link").forEach((link) => {
+        link.addEventListener("click", (event) => {
+          event.preventDefault();
+          showToast("这个页面先保留入口，下一轮再单独做。");
+        });
+      });
+    }
+
+    async function loadAll() {
+      await Promise.allSettled([loadAiConfig(), loadActiveResume()]);
+      await loadResumes();
+    }
+
+    async function loadAiConfig() {
+      try {
+        const config = await apiFetch("/api/ai/config");
+        dom.aiStatusText.textContent = config.ready ? "AI 状态：就绪" : "AI 状态：未配置";
+        dom.aiDot.style.background = config.ready ? "var(--green)" : "var(--orange)";
+      } catch (error) {
+        dom.aiStatusText.textContent = "AI 状态：连接失败";
+        dom.aiDot.style.background = "var(--orange)";
+      }
+    }
+
+    async function loadActiveResume() {
+      try {
+        state.activeResume = await apiFetch("/api/resumes/active/current");
+        dom.activeResumeName.textContent = state.activeResume.name || "未命名简历";
+      } catch (error) {
+        state.activeResume = null;
+        dom.activeResumeName.textContent = "未启用简历";
+      }
+    }
+
+    async function loadResumes() {
+      dom.resumeList.innerHTML = '<div class="empty">正在读取简历库</div>';
+      try {
+        const data = await apiFetch("/api/resumes");
+        state.resumes = data.items || [];
+        filterResumes();
+        if (state.resumes.length > 0) {
+          const active = state.resumes.find((resume) => resume.status === "active");
+          selectResume(active?.id || state.resumes[0].id);
+        } else {
+          startNewResume();
+        }
+      } catch (error) {
+        dom.resumeList.innerHTML = `<div class="empty">简历读取失败<br>${escapeHtml(error.message)}</div>`;
+        showToast("简历读取失败，请确认后端服务已启动。");
+      }
+    }
+
+    function filterResumes() {
+      const keyword = dom.searchInput.value.trim().toLowerCase();
+      state.filteredResumes = state.resumes.filter((resume) => {
+        const haystack = [resume.name, resume.content, resume.notes].join(" ").toLowerCase();
+        return !keyword || haystack.includes(keyword);
+      });
+      renderResumeList();
+    }
+
+    function renderResumeList() {
+      dom.resumeCountTitle.textContent = `简历 ${state.filteredResumes.length} 份`;
+      if (state.filteredResumes.length === 0) {
+        dom.resumeList.innerHTML = '<div class="empty">没有符合条件的简历</div>';
+        return;
+      }
+      dom.resumeList.innerHTML = state.filteredResumes.map((resume) => `
+        <article class="resume-card ${state.selectedResume?.id === resume.id ? "active" : ""}" data-resume-id="${resume.id}">
+          <h3>${escapeHtml(resume.name || "未命名简历")}</h3>
+          <div class="muted">${escapeHtml(resume.notes || "暂无备注")}</div>
+          <div class="muted">更新：${escapeHtml(resume.updated_at || resume.created_at || "未知")}</div>
+          <span class="pill ${resume.status === "active" ? "" : "gray"}">${resume.status === "active" ? "当前启用" : "未启用"}</span>
+        </article>
+      `).join("");
+      dom.resumeList.querySelectorAll(".resume-card").forEach((card) => {
+        card.addEventListener("click", () => selectResume(Number(card.dataset.resumeId)));
+      });
+    }
+
+    function selectResume(resumeId) {
+      const resume = state.resumes.find((item) => item.id === resumeId);
+      if (!resume) {
+        return;
+      }
+      state.selectedResume = resume;
+      dom.resumeNameInput.value = resume.name || "";
+      dom.resumeNotesInput.value = resume.notes || "";
+      dom.resumeContentInput.value = resume.content || "";
+      renderResumeList();
+      renderPreview();
+    }
+
+    function startNewResume() {
+      state.selectedResume = null;
+      dom.resumeNameInput.value = "前端开发简历";
+      dom.resumeNotesInput.value = "手动创建";
+      dom.resumeContentInput.value = "# 个人简介\n这里粘贴你的简历正文\n\n## 技能\n- HTML / CSS / JavaScript\n- Vue / React\n\n## 项目经历\n- 写清楚项目背景、个人职责、技术栈和量化结果";
+      renderResumeList();
+      renderPreview();
+      showToast("已切换到新建简历。");
+    }
+
+    function getFormPayload() {
+      return {
+        name: dom.resumeNameInput.value.trim(),
+        content: dom.resumeContentInput.value.trim(),
+        content_format: "markdown",
+        source: "manual",
+        notes: dom.resumeNotesInput.value.trim() || null,
+      };
+    }
+
+    function validatePayload(payload) {
+      if (!payload.name) {
+        showToast("请填写简历名称。");
+        return false;
+      }
+      if (!payload.content) {
+        showToast("请填写简历正文。");
+        return false;
+      }
+      return true;
+    }
+
+    async function createResume() {
+      const payload = getFormPayload();
+      if (!validatePayload(payload)) {
+        return;
+      }
+      try {
+        const created = await apiFetch("/api/resumes", {
+          method: "POST",
+          body: JSON.stringify(payload),
+        });
+        state.resumes.unshift(created);
+        state.selectedResume = created;
+        filterResumes();
+        selectResume(created.id);
+        showToast("新简历已保存。");
+      } catch (error) {
+        showToast(`保存失败：${error.message}`);
+      }
+    }
+
+    async function updateResume() {
+      if (!state.selectedResume) {
+        showToast("请先选择一份已有简历。");
+        return;
+      }
+      const payload = getFormPayload();
+      if (!validatePayload(payload)) {
+        return;
+      }
+      try {
+        const updated = await apiFetch(`/api/resumes/${state.selectedResume.id}`, {
+          method: "POST",
+          body: JSON.stringify(payload),
+        });
+        state.resumes = state.resumes.map((resume) => resume.id === updated.id ? updated : resume);
+        state.selectedResume = updated;
+        filterResumes();
+        selectResume(updated.id);
+        showToast("简历已更新。");
+      } catch (error) {
+        showToast(`更新失败：${error.message}`);
+      }
+    }
+
+    async function activateResume() {
+      if (!state.selectedResume) {
+        showToast("请先选择一份已有简历。");
+        return;
+      }
+      try {
+        const active = await apiFetch(`/api/resumes/${state.selectedResume.id}/activate`, { method: "POST" });
+        state.activeResume = active;
+        dom.activeResumeName.textContent = active.name || "未命名简历";
+        state.resumes = state.resumes.map((resume) => ({
+          ...resume,
+          status: resume.id === active.id ? "active" : "inactive",
+        }));
+        filterResumes();
+        selectResume(active.id);
+        showToast("当前简历已启用。");
+      } catch (error) {
+        showToast(`启用失败：${error.message}`);
+      }
+    }
+
+    function renderPreview() {
+      const title = dom.resumeNameInput.value.trim() || "未命名简历";
+      const content = dom.resumeContentInput.value.trim() || "暂无正文";
+      dom.previewPane.textContent = `${title}\n\n${content}`;
+    }
+
+    async function copyContent() {
+      const content = dom.resumeContentInput.value.trim();
+      if (!content) {
+        showToast("没有可复制的正文。");
+        return;
+      }
+      try {
+        await navigator.clipboard.writeText(content);
+        showToast("简历正文已复制。");
+      } catch (error) {
+        prompt("复制简历正文", content);
+      }
+    }
+
+    bindEvents();
+    loadAll();
+  </script>
+</body>
+</html>

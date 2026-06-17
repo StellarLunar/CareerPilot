@@ -1,0 +1,1399 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CareerPilot 岗位工作台</title>
+  <style>
+    :root {
+      --bg: #f6f8fb;
+      --panel: #ffffff;
+      --panel-soft: #f9fbfd;
+      --line: #e5ebf2;
+      --line-strong: #cbd5e1;
+      --text: #182235;
+      --muted: #657287;
+      --faint: #94a3b8;
+      --teal: #0f9f9a;
+      --teal-dark: #087c78;
+      --teal-soft: #e9f8f6;
+      --green: #15935f;
+      --green-soft: #eaf8f1;
+      --orange: #f28532;
+      --orange-soft: #fff3e8;
+      --blue: #2f7ed8;
+      --blue-soft: #edf5ff;
+      --shadow: 0 14px 36px rgba(15, 23, 42, 0.08);
+      --radius: 8px;
+      font-family: "Microsoft YaHei", "PingFang SC", Arial, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-width: 1280px;
+      height: 100vh;
+      overflow: hidden;
+      color: var(--text);
+      background: var(--bg);
+    }
+
+    button,
+    input,
+    select,
+    textarea {
+      font: inherit;
+    }
+
+    button,
+    a {
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    .topbar {
+      height: 72px;
+      display: grid;
+      grid-template-columns: 240px 280px 180px 1fr auto;
+      gap: 18px;
+      align-items: center;
+      padding: 0 22px;
+      background: rgba(255, 255, 255, 0.95);
+      border-bottom: 1px solid var(--line);
+      box-shadow: 0 1px 12px rgba(15, 23, 42, 0.04);
+      position: relative;
+      z-index: 5;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-weight: 800;
+      font-size: 23px;
+      color: var(--teal-dark);
+      letter-spacing: 0;
+    }
+
+    .brand-mark {
+      width: 34px;
+      height: 34px;
+      display: grid;
+      place-items: center;
+      border-radius: 8px;
+      color: white;
+      background: linear-gradient(135deg, var(--teal), #0d7775);
+      font-weight: 900;
+    }
+
+    .resume-switch,
+    .ai-chip,
+    .searchbox,
+    .top-actions button {
+      height: 44px;
+      border: 1px solid var(--line);
+      background: var(--panel);
+      border-radius: var(--radius);
+    }
+
+    .resume-switch {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 0 14px;
+      color: var(--text);
+      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.04);
+    }
+
+    .resume-switch small {
+      display: block;
+      margin-bottom: 2px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .resume-switch strong {
+      display: block;
+      max-width: 180px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-size: 14px;
+    }
+
+    .ai-chip {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 0 14px;
+      color: var(--muted);
+      background: var(--panel-soft);
+    }
+
+    .status-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 0 4px rgba(21, 147, 95, 0.12);
+    }
+
+    .searchbox {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      max-width: 560px;
+      margin-left: auto;
+      padding: 0 14px;
+      color: var(--faint);
+    }
+
+    .searchbox input {
+      width: 100%;
+      border: 0;
+      outline: 0;
+      color: var(--text);
+      background: transparent;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .top-actions button,
+    .ghost-button,
+    .primary-button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-width: 92px;
+      padding: 0 14px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      cursor: pointer;
+      color: var(--text);
+      background: var(--panel);
+      transition: 0.16s ease;
+    }
+
+    .top-actions button:hover,
+    .ghost-button:hover {
+      border-color: var(--line-strong);
+      box-shadow: 0 8px 18px rgba(15, 23, 42, 0.06);
+    }
+
+    .primary-button {
+      min-height: 44px;
+      border-color: transparent;
+      color: white;
+      background: linear-gradient(135deg, var(--teal), var(--teal-dark));
+      box-shadow: 0 12px 24px rgba(15, 159, 154, 0.22);
+    }
+
+    .primary-button:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 14px 28px rgba(15, 159, 154, 0.26);
+    }
+
+    .layout {
+      height: calc(100vh - 72px);
+      display: grid;
+      grid-template-columns: 250px 400px minmax(420px, 1fr) 420px;
+      background: var(--bg);
+    }
+
+    .sidebar,
+    .jobs-column,
+    .detail-column,
+    .match-column {
+      min-height: 0;
+      overflow: hidden;
+      border-right: 1px solid var(--line);
+      background: var(--panel);
+    }
+
+    .sidebar {
+      padding: 22px 18px;
+    }
+
+    .side-title,
+    .section-title {
+      margin: 0 0 16px;
+      font-size: 16px;
+      font-weight: 800;
+    }
+
+    .nav-list,
+    .status-list {
+      display: grid;
+      gap: 8px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .nav-link,
+    .status-button {
+      width: 100%;
+      min-height: 42px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 0 12px;
+      border: 0;
+      border-radius: var(--radius);
+      cursor: pointer;
+      color: var(--muted);
+      background: transparent;
+      text-align: left;
+    }
+
+    .nav-link.active,
+    .status-button.active {
+      color: var(--teal-dark);
+      background: var(--teal-soft);
+      font-weight: 800;
+    }
+
+    .nav-link:hover,
+    .status-button:hover {
+      background: #f1f5f9;
+    }
+
+    .divider {
+      height: 1px;
+      margin: 18px 0;
+      background: var(--line);
+    }
+
+    .filters {
+      display: grid;
+      gap: 14px;
+    }
+
+    .field {
+      display: grid;
+      gap: 7px;
+    }
+
+    .field label {
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .field input,
+    .field select {
+      width: 100%;
+      height: 38px;
+      padding: 0 10px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      outline: 0;
+      color: var(--text);
+      background: var(--panel);
+    }
+
+    .jobs-column {
+      display: grid;
+      grid-template-rows: auto 1fr;
+      padding: 20px;
+    }
+
+    .column-header,
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .column-header h2,
+    .panel-header h2 {
+      margin: 0;
+      font-size: 20px;
+      letter-spacing: 0;
+    }
+
+    .sort-select {
+      height: 36px;
+      padding: 0 10px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--panel);
+      color: var(--muted);
+    }
+
+    .job-list {
+      min-height: 0;
+      overflow: auto;
+      display: grid;
+      gap: 12px;
+      padding-right: 4px;
+    }
+
+    .job-card {
+      display: grid;
+      gap: 10px;
+      padding: 16px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      cursor: pointer;
+      background: var(--panel);
+      transition: 0.16s ease;
+    }
+
+    .job-card:hover {
+      border-color: var(--line-strong);
+      box-shadow: 0 10px 22px rgba(15, 23, 42, 0.06);
+    }
+
+    .job-card.active {
+      border-color: var(--teal);
+      background: linear-gradient(135deg, rgba(15, 159, 154, 0.08), rgba(255, 255, 255, 0.95));
+      box-shadow: inset 3px 0 0 var(--teal);
+    }
+
+    .job-card-top {
+      display: flex;
+      align-items: start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .job-title {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 800;
+      line-height: 1.35;
+    }
+
+    .salary {
+      color: var(--teal-dark);
+      font-weight: 900;
+      white-space: nowrap;
+    }
+
+    .salary.orange {
+      color: var(--orange);
+    }
+
+    .muted {
+      color: var(--muted);
+    }
+
+    .meta-row,
+    .tag-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      min-height: 26px;
+      padding: 0 9px;
+      border-radius: 6px;
+      color: #475569;
+      background: #eef2f7;
+      font-size: 12px;
+      white-space: nowrap;
+    }
+
+    .match-badge {
+      display: inline-flex;
+      align-items: center;
+      width: fit-content;
+      min-height: 26px;
+      padding: 0 10px;
+      border-radius: 6px;
+      color: var(--green);
+      background: var(--green-soft);
+      font-weight: 800;
+      font-size: 12px;
+    }
+
+    .detail-column {
+      display: grid;
+      grid-template-rows: auto 1fr;
+      padding: 20px 22px;
+      background: #fbfcfe;
+    }
+
+    .detail-scroll,
+    .match-scroll {
+      min-height: 0;
+      overflow: auto;
+      padding-right: 4px;
+    }
+
+    .detail-hero {
+      padding: 6px 0 16px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .detail-title-row {
+      display: flex;
+      align-items: start;
+      justify-content: space-between;
+      gap: 18px;
+    }
+
+    .detail-title {
+      margin: 0 0 8px;
+      font-size: 25px;
+      line-height: 1.25;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      min-height: 26px;
+      padding: 0 10px;
+      border-radius: 6px;
+      color: var(--green);
+      background: var(--green-soft);
+      font-size: 13px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .detail-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    .detail-section {
+      padding: 18px 0;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .detail-section h3 {
+      margin: 0 0 10px;
+      font-size: 15px;
+    }
+
+    .detail-section p,
+    .detail-section li {
+      color: #344256;
+      line-height: 1.75;
+      font-size: 14px;
+    }
+
+    .detail-section ul {
+      margin: 0;
+      padding-left: 18px;
+    }
+
+    .link-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .link-row a {
+      overflow: hidden;
+      color: var(--blue);
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .match-column {
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      padding: 20px;
+      border-right: 0;
+      background: var(--panel);
+    }
+
+    .fresh-time {
+      color: var(--faint);
+      font-size: 13px;
+    }
+
+    .score-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.25fr;
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+
+    .score-card,
+    .grade-card,
+    .report-card {
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--panel);
+    }
+
+    .score-card {
+      display: grid;
+      place-items: center;
+      min-height: 142px;
+    }
+
+    .score-ring {
+      width: 118px;
+      height: 118px;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      background:
+        radial-gradient(circle at center, white 58%, transparent 59%),
+        conic-gradient(var(--teal) calc(var(--score, 0) * 1%), #e6eef5 0);
+    }
+
+    .score-ring strong {
+      display: block;
+      font-size: 34px;
+      line-height: 1;
+      text-align: center;
+    }
+
+    .score-ring span {
+      display: block;
+      margin-top: 4px;
+      color: var(--muted);
+      font-size: 12px;
+      text-align: center;
+    }
+
+    .grade-card {
+      padding: 18px;
+    }
+
+    .grade-card small {
+      display: block;
+      margin-bottom: 10px;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .grade-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+
+    .grade {
+      color: var(--green);
+      font-size: 42px;
+      font-weight: 900;
+      line-height: 1;
+    }
+
+    .grade-desc {
+      color: var(--text);
+      font-weight: 800;
+    }
+
+    .report-card {
+      margin-bottom: 14px;
+      padding: 16px;
+    }
+
+    .report-card.success {
+      border-color: rgba(21, 147, 95, 0.25);
+      background: linear-gradient(180deg, rgba(234, 248, 241, 0.75), #fff);
+    }
+
+    .report-card.warning {
+      border-color: rgba(242, 133, 50, 0.28);
+      background: linear-gradient(180deg, rgba(255, 243, 232, 0.75), #fff);
+    }
+
+    .report-card.info {
+      border-color: rgba(47, 126, 216, 0.22);
+      background: linear-gradient(180deg, rgba(237, 245, 255, 0.75), #fff);
+    }
+
+    .report-card h3 {
+      margin: 0 0 12px;
+      font-size: 15px;
+    }
+
+    .report-list {
+      display: grid;
+      gap: 9px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      color: #344256;
+      font-size: 13px;
+      line-height: 1.55;
+    }
+
+    .report-list li {
+      display: grid;
+      grid-template-columns: 18px 1fr;
+      gap: 8px;
+      align-items: start;
+    }
+
+    .report-list span {
+      width: 18px;
+      height: 18px;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      color: white;
+      font-size: 11px;
+      font-weight: 800;
+      background: var(--green);
+    }
+
+    .report-card.warning .report-list span {
+      background: var(--orange);
+    }
+
+    .report-card.info .report-list span {
+      background: var(--blue);
+    }
+
+    .match-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      padding-top: 14px;
+      border-top: 1px solid var(--line);
+      background: var(--panel);
+    }
+
+    .empty {
+      display: grid;
+      place-items: center;
+      min-height: 260px;
+      padding: 30px;
+      color: var(--muted);
+      text-align: center;
+      border: 1px dashed var(--line-strong);
+      border-radius: var(--radius);
+      background: var(--panel-soft);
+    }
+
+    .toast {
+      position: fixed;
+      right: 22px;
+      bottom: 22px;
+      max-width: 420px;
+      padding: 13px 16px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      color: var(--text);
+      background: var(--panel);
+      box-shadow: var(--shadow);
+      opacity: 0;
+      transform: translateY(8px);
+      pointer-events: none;
+      transition: 0.18s ease;
+      z-index: 20;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="./index.html" aria-label="CareerPilot 岗位工作台">
+      <span class="brand-mark">C</span>
+      <span>CareerPilot</span>
+    </a>
+
+    <a class="resume-switch" href="./resumes.html" title="进入简历库">
+      <span>
+        <small>当前简历</small>
+        <strong id="activeResumeName">正在读取</strong>
+      </span>
+      <span>管理</span>
+    </a>
+
+    <div class="ai-chip">
+      <span class="status-dot" id="aiDot"></span>
+      <span id="aiStatusText">AI 状态：读取中</span>
+    </div>
+
+    <label class="searchbox">
+      <span>搜索</span>
+      <input id="searchInput" type="search" placeholder="搜索职位、公司或技能">
+    </label>
+
+    <div class="top-actions">
+      <button id="crawlBtn" type="button">抓取岗位</button>
+      <button id="exportBtn" type="button">导出数据</button>
+      <button id="refreshBtn" type="button">刷新数据</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <aside class="sidebar">
+      <h2 class="side-title">工作区</h2>
+      <nav class="nav-list" aria-label="主导航">
+        <a class="nav-link active" href="./index.html"><span>岗位工作台</span><span>当前</span></a>
+        <a class="nav-link" href="./resumes.html"><span>简历库</span><span>进入</span></a>
+        <a class="nav-link" href="./crawl.html"><span>数据抓取</span><span>进入</span></a>
+        <a class="nav-link placeholder-link" href="#"><span>设置</span><span>预留</span></a>
+      </nav>
+
+      <div class="divider"></div>
+
+      <h2 class="side-title">我的求职</h2>
+      <div class="status-list" id="statusList">
+        <button class="status-button active" type="button" data-status="passed"><span>已通过</span><strong>0</strong></button>
+        <button class="status-button" type="button" data-status="all"><span>全部职位</span><strong>0</strong></button>
+        <button class="status-button" type="button" data-status="liked"><span>我喜欢的</span><strong>0</strong></button>
+        <button class="status-button" type="button" data-status="applied"><span>已投递</span><strong>0</strong></button>
+        <button class="status-button" type="button" data-status="rejected"><span>被拒绝</span><strong>0</strong></button>
+        <button class="status-button" type="button" data-status="matched"><span>AI 匹配</span><strong>0</strong></button>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="column-header">
+        <h2 class="side-title" style="margin:0;">筛选条件</h2>
+        <button class="ghost-button" id="clearFiltersBtn" type="button" style="min-width:64px;height:32px;">清空</button>
+      </div>
+
+      <div class="filters">
+        <div class="field">
+          <label for="keywordInput">关键词</label>
+          <input id="keywordInput" type="text" placeholder="请输入关键词">
+        </div>
+        <div class="field">
+          <label for="cityInput">城市</label>
+          <input id="cityInput" type="text" value="深圳">
+        </div>
+        <div class="field">
+          <label for="experienceFilter">工作经验</label>
+          <select id="experienceFilter">
+            <option value="">不限</option>
+            <option value="经验不限">经验不限</option>
+            <option value="1-3">1-3 年</option>
+            <option value="3-5">3-5 年</option>
+            <option value="5-10">5-10 年</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="educationFilter">学历要求</label>
+          <select id="educationFilter">
+            <option value="">不限</option>
+            <option value="大专">大专</option>
+            <option value="本科">本科</option>
+            <option value="硕士">硕士</option>
+          </select>
+        </div>
+      </div>
+    </aside>
+
+    <section class="jobs-column">
+      <div class="column-header">
+        <h2 id="jobCountTitle">共 0 个职位</h2>
+        <select class="sort-select" id="sortSelect">
+          <option value="default">默认排序</option>
+          <option value="salary">薪资优先</option>
+          <option value="newest">最新优先</option>
+        </select>
+      </div>
+      <div class="job-list" id="jobList">
+        <div class="empty">正在读取岗位列表</div>
+      </div>
+    </section>
+
+    <section class="detail-column">
+      <div class="panel-header">
+        <h2>岗位详情</h2>
+        <button class="ghost-button" id="favoriteBtn" type="button">收藏</button>
+      </div>
+      <div class="detail-scroll" id="jobDetail">
+        <div class="empty">请先选择一个岗位</div>
+      </div>
+    </section>
+
+    <section class="match-column">
+      <div class="panel-header">
+        <h2>简历匹配报告</h2>
+        <span class="fresh-time" id="matchTime">未匹配</span>
+      </div>
+      <div class="match-scroll" id="matchReport">
+        <div class="empty">选择岗位后，可以用当前简历生成匹配报告</div>
+      </div>
+      <div class="match-actions">
+        <button class="primary-button" id="matchBtn" type="button">匹配当前简历</button>
+        <button class="ghost-button" id="historyBtn" type="button">查看匹配历史</button>
+      </div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const API_BASE = localStorage.getItem("careerpilot_api_base") || "http://127.0.0.1:8000";
+
+    const state = {
+      jobs: [],
+      filteredJobs: [],
+      selectedJob: null,
+      selectedStatus: "passed",
+      matches: [],
+      matchCache: {},
+      activeResume: null,
+      aiConfig: null,
+    };
+
+    const dom = {
+      activeResumeName: document.querySelector("#activeResumeName"),
+      aiStatusText: document.querySelector("#aiStatusText"),
+      aiDot: document.querySelector("#aiDot"),
+      searchInput: document.querySelector("#searchInput"),
+      keywordInput: document.querySelector("#keywordInput"),
+      cityInput: document.querySelector("#cityInput"),
+      experienceFilter: document.querySelector("#experienceFilter"),
+      educationFilter: document.querySelector("#educationFilter"),
+      statusList: document.querySelector("#statusList"),
+      jobCountTitle: document.querySelector("#jobCountTitle"),
+      jobList: document.querySelector("#jobList"),
+      jobDetail: document.querySelector("#jobDetail"),
+      matchReport: document.querySelector("#matchReport"),
+      matchTime: document.querySelector("#matchTime"),
+      matchBtn: document.querySelector("#matchBtn"),
+      historyBtn: document.querySelector("#historyBtn"),
+      favoriteBtn: document.querySelector("#favoriteBtn"),
+      refreshBtn: document.querySelector("#refreshBtn"),
+      crawlBtn: document.querySelector("#crawlBtn"),
+      exportBtn: document.querySelector("#exportBtn"),
+      sortSelect: document.querySelector("#sortSelect"),
+      clearFiltersBtn: document.querySelector("#clearFiltersBtn"),
+      toast: document.querySelector("#toast"),
+    };
+
+    function escapeHtml(value) {
+      const text = String(value ?? "");
+      const map = { "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" };
+      return text.replace(/[&<>"']/g, (char) => map[char]);
+    }
+
+    function readable(value, fallback = "未填写") {
+      const text = String(value ?? "").trim();
+      return text || fallback;
+    }
+
+    function showToast(message) {
+      dom.toast.textContent = message;
+      dom.toast.classList.add("show");
+      window.clearTimeout(showToast.timer);
+      showToast.timer = window.setTimeout(() => dom.toast.classList.remove("show"), 2600);
+    }
+
+    async function apiFetch(path, options = {}) {
+      const response = await fetch(`${API_BASE}${path}`, {
+        headers: { "Content-Type": "application/json", ...(options.headers || {}) },
+        ...options,
+      });
+      if (!response.ok) {
+        const text = await response.text();
+        throw new Error(text || `请求失败：${response.status}`);
+      }
+      return response.json();
+    }
+
+    function bindEvents() {
+      dom.refreshBtn.addEventListener("click", loadAll);
+      dom.matchBtn.addEventListener("click", runResumeMatch);
+      dom.historyBtn.addEventListener("click", showMatchHistory);
+      dom.favoriteBtn.addEventListener("click", markFavorite);
+      dom.sortSelect.addEventListener("change", applyFilters);
+      dom.clearFiltersBtn.addEventListener("click", clearFilters);
+      dom.searchInput.addEventListener("input", syncSearch);
+      dom.keywordInput.addEventListener("input", applyFilters);
+      dom.cityInput.addEventListener("input", applyFilters);
+      dom.experienceFilter.addEventListener("change", applyFilters);
+      dom.educationFilter.addEventListener("change", applyFilters);
+      dom.crawlBtn.addEventListener("click", () => {
+        window.location.href = "./crawl.html";
+      });
+      dom.exportBtn.addEventListener("click", () => showToast("导出入口已预留，当前仍建议使用 main.py export 命令。"));
+      document.querySelectorAll(".placeholder-link").forEach((link) => {
+        link.addEventListener("click", (event) => {
+          event.preventDefault();
+          showToast("这个页面先保留入口，下一轮再单独做。");
+        });
+      });
+      dom.statusList.addEventListener("click", (event) => {
+        const button = event.target.closest(".status-button");
+        if (!button) {
+          return;
+        }
+        state.selectedStatus = button.dataset.status;
+        document.querySelectorAll(".status-button").forEach((item) => item.classList.remove("active"));
+        button.classList.add("active");
+        applyFilters();
+      });
+    }
+
+    async function loadAll() {
+      await Promise.allSettled([loadAiConfig(), loadActiveResume()]);
+      await loadJobs();
+    }
+
+    async function loadAiConfig() {
+      try {
+        state.aiConfig = await apiFetch("/api/ai/config");
+        dom.aiStatusText.textContent = state.aiConfig.ready ? "AI 状态：就绪" : "AI 状态：未配置";
+        dom.aiDot.style.background = state.aiConfig.ready ? "var(--green)" : "var(--orange)";
+      } catch (error) {
+        dom.aiStatusText.textContent = "AI 状态：连接失败";
+        dom.aiDot.style.background = "var(--orange)";
+      }
+    }
+
+    async function loadActiveResume() {
+      try {
+        state.activeResume = await apiFetch("/api/resumes/active/current");
+        dom.activeResumeName.textContent = state.activeResume.name || "未命名简历";
+      } catch (error) {
+        state.activeResume = null;
+        dom.activeResumeName.textContent = "未启用简历";
+      }
+    }
+
+    async function loadJobs() {
+      dom.jobList.innerHTML = '<div class="empty">正在读取岗位列表</div>';
+      try {
+        const data = await apiFetch("/api/jobs?limit=200");
+        state.jobs = data.items || [];
+        applyFilters();
+        if (state.filteredJobs.length > 0) {
+          selectJob(state.selectedJob?.id || state.filteredJobs[0].id);
+        } else {
+          state.selectedJob = null;
+          renderDetail();
+          renderMatchReport();
+        }
+      } catch (error) {
+        dom.jobList.innerHTML = `<div class="empty">岗位列表读取失败<br>${escapeHtml(error.message)}</div>`;
+        showToast("岗位列表读取失败，请确认后端服务已启动。");
+      }
+    }
+
+    function syncSearch() {
+      dom.keywordInput.value = dom.searchInput.value;
+      applyFilters();
+    }
+
+    function clearFilters() {
+      dom.searchInput.value = "";
+      dom.keywordInput.value = "";
+      dom.cityInput.value = "";
+      dom.experienceFilter.value = "";
+      dom.educationFilter.value = "";
+      applyFilters();
+    }
+
+    function applyFilters() {
+      const keyword = dom.keywordInput.value.trim().toLowerCase();
+      const city = dom.cityInput.value.trim().toLowerCase();
+      const experience = dom.experienceFilter.value;
+      const education = dom.educationFilter.value;
+
+      state.filteredJobs = state.jobs.filter((job) => {
+        const haystack = [job.title, job.company, job.description, job.industry].join(" ").toLowerCase();
+        const statusMatched = matchStatus(job);
+        const keywordMatched = !keyword || haystack.includes(keyword);
+        const cityMatched = !city || String(job.city || "").toLowerCase().includes(city);
+        const experienceMatched = !experience || String(job.experience || "").includes(experience);
+        const educationMatched = !education || String(job.education || "").includes(education);
+        return statusMatched && keywordMatched && cityMatched && experienceMatched && educationMatched;
+      });
+
+      if (dom.sortSelect.value === "salary") {
+        state.filteredJobs.sort((a, b) => estimateSalary(b.salary) - estimateSalary(a.salary));
+      }
+      if (dom.sortSelect.value === "newest") {
+        state.filteredJobs.sort((a, b) => String(b.created_at || "").localeCompare(String(a.created_at || "")));
+      }
+
+      updateCounts();
+      renderJobs();
+    }
+
+    function matchStatus(job) {
+      if (state.selectedStatus === "all") {
+        return true;
+      }
+      if (state.selectedStatus === "passed") {
+        return job.filter_status === "passed";
+      }
+      if (state.selectedStatus === "rejected") {
+        return job.filter_status === "rejected" || job.application_status === "rejected";
+      }
+      if (state.selectedStatus === "liked") {
+        return job.review_status === "liked";
+      }
+      if (state.selectedStatus === "applied") {
+        return job.application_status && job.application_status !== "not_applied";
+      }
+      if (state.selectedStatus === "matched") {
+        return Boolean(state.matchCache[job.id] || job.latest_ai_score);
+      }
+      return true;
+    }
+
+    function estimateSalary(salary) {
+      const numbers = String(salary || "").match(/\d+/g) || [];
+      if (numbers.length === 0) {
+        return 0;
+      }
+      return numbers.map(Number).reduce((sum, item) => sum + item, 0) / numbers.length;
+    }
+
+    function updateCounts() {
+      const counts = {
+        all: state.jobs.length,
+        passed: state.jobs.filter((job) => job.filter_status === "passed").length,
+        liked: state.jobs.filter((job) => job.review_status === "liked").length,
+        applied: state.jobs.filter((job) => job.application_status && job.application_status !== "not_applied").length,
+        rejected: state.jobs.filter((job) => job.filter_status === "rejected" || job.application_status === "rejected").length,
+        matched: Object.keys(state.matchCache).length + state.jobs.filter((job) => job.latest_ai_score).length,
+      };
+      document.querySelectorAll(".status-button").forEach((button) => {
+        button.querySelector("strong").textContent = counts[button.dataset.status] || 0;
+      });
+      dom.jobCountTitle.textContent = `共 ${state.filteredJobs.length} 个职位`;
+    }
+
+    function renderJobs() {
+      if (state.filteredJobs.length === 0) {
+        dom.jobList.innerHTML = '<div class="empty">没有符合条件的岗位</div>';
+        return;
+      }
+      dom.jobList.innerHTML = state.filteredJobs.map((job, index) => {
+        const cache = state.matchCache[job.id];
+        const score = cache?.score ?? job.latest_ai_score;
+        const salaryClass = index % 3 === 1 ? "salary orange" : "salary";
+        return `
+          <article class="job-card ${state.selectedJob?.id === job.id ? "active" : ""}" data-job-id="${job.id}">
+            <div class="job-card-top">
+              <div>
+                <h3 class="job-title">${escapeHtml(readable(job.title, "未命名岗位"))}</h3>
+                <div class="muted">${escapeHtml(readable(job.company, "未知公司"))}</div>
+              </div>
+              <strong class="${salaryClass}">${escapeHtml(readable(job.salary, "薪资面议"))}</strong>
+            </div>
+            <div class="meta-row">
+              <span>${escapeHtml(readable(job.city, "城市未知"))}</span>
+              <span>${escapeHtml(readable(job.experience, "经验不限"))}</span>
+              <span>${escapeHtml(readable(job.education, "学历不限"))}</span>
+              <span>${escapeHtml(readable(job.company_size, "规模未知"))}</span>
+            </div>
+            <div class="tag-row">
+              ${makeTags(job)}
+            </div>
+            <span class="match-badge">${score ? `匹配度 ${escapeHtml(score)}%` : "待匹配"}</span>
+          </article>
+        `;
+      }).join("");
+
+      dom.jobList.querySelectorAll(".job-card").forEach((card) => {
+        card.addEventListener("click", () => selectJob(Number(card.dataset.jobId)));
+      });
+    }
+
+    function makeTags(job) {
+      const source = [job.industry, job.experience, job.education, job.company_size].filter(Boolean).slice(0, 5);
+      return source.map((item) => `<span class="tag">${escapeHtml(item)}</span>`).join("");
+    }
+
+    async function selectJob(jobId) {
+      const job = state.jobs.find((item) => item.id === jobId);
+      if (!job) {
+        return;
+      }
+      state.selectedJob = job;
+      state.matches = [];
+      renderJobs();
+      renderDetail();
+      renderMatchReport(true);
+      await loadMatches(job.id);
+    }
+
+    async function loadMatches(jobId) {
+      try {
+        const data = await apiFetch(`/api/jobs/${jobId}/resume-matches`);
+        state.matches = data.items || [];
+        if (state.matches[0]) {
+          state.matchCache[jobId] = state.matches[0];
+        }
+        renderJobs();
+        renderMatchReport();
+      } catch (error) {
+        state.matches = [];
+        renderMatchReport();
+      }
+    }
+
+    function renderDetail() {
+      const job = state.selectedJob;
+      if (!job) {
+        dom.jobDetail.innerHTML = '<div class="empty">请先选择一个岗位</div>';
+        return;
+      }
+      const sections = splitDescription(job.description);
+      dom.jobDetail.innerHTML = `
+        <div class="detail-hero">
+          <div class="detail-title-row">
+            <div>
+              <h1 class="detail-title">${escapeHtml(readable(job.title, "未命名岗位"))}</h1>
+              <div class="muted">${escapeHtml(readable(job.company, "未知公司"))}</div>
+            </div>
+            <div>
+              <strong class="salary">${escapeHtml(readable(job.salary, "薪资面议"))}</strong>
+              <div style="height:8px;"></div>
+              <span class="status-pill">${job.application_status === "applied" ? "已投递" : "在招"}</span>
+            </div>
+          </div>
+          <div class="meta-row" style="margin-top:14px;">
+            <span>${escapeHtml(readable(job.city, "城市未知"))}</span>
+            <span>${escapeHtml(readable(job.experience, "经验不限"))}</span>
+            <span>${escapeHtml(readable(job.education, "学历不限"))}</span>
+            <span>${escapeHtml(readable(job.company_size, "规模未知"))}</span>
+            <span>${escapeHtml(readable(job.industry, "行业未知"))}</span>
+          </div>
+          <div class="detail-actions">
+            <button class="primary-button" id="markAppliedBtn" type="button">标记已投递</button>
+            <button class="ghost-button" id="copyLinkBtn" type="button">复制链接</button>
+          </div>
+        </div>
+        <section class="detail-section">
+          <h3>职位描述</h3>
+          <p>${escapeHtml(sections.summary)}</p>
+        </section>
+        <section class="detail-section">
+          <h3>岗位职责</h3>
+          <ul>${sections.responsibilities.map((item) => `<li>${escapeHtml(item)}</li>`).join("")}</ul>
+        </section>
+        <section class="detail-section">
+          <h3>任职要求</h3>
+          <ul>${sections.requirements.map((item) => `<li>${escapeHtml(item)}</li>`).join("")}</ul>
+        </section>
+        <section class="detail-section">
+          <h3>职位来源</h3>
+          <p>${escapeHtml(readable(job.source, "Boss 直聘"))}</p>
+          <div class="link-row">
+            <strong>职位链接</strong>
+            <a href="${escapeHtml(job.job_url || "#")}" target="_blank" rel="noreferrer">${escapeHtml(readable(job.job_url, "暂无链接"))}</a>
+          </div>
+        </section>
+        <section class="detail-section">
+          <p class="muted">发布时间：${escapeHtml(readable(job.created_at, "未知"))}　更新时间：${escapeHtml(readable(job.updated_at, "未知"))}</p>
+        </section>
+      `;
+      document.querySelector("#markAppliedBtn").addEventListener("click", markApplied);
+      document.querySelector("#copyLinkBtn").addEventListener("click", copyJobLink);
+    }
+
+    function splitDescription(description) {
+      const lines = String(description || "暂无岗位描述").split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+      const summary = lines.slice(0, 2).join(" ") || "暂无岗位描述。";
+      const responsibilityWords = ["负责", "参与", "完成", "推进", "设计", "开发", "维护"];
+      const requirementWords = ["要求", "熟悉", "掌握", "经验", "学历", "本科", "优先", "能力"];
+      const responsibilities = lines.filter((line) => responsibilityWords.some((word) => line.includes(word))).slice(0, 5);
+      const requirements = lines.filter((line) => requirementWords.some((word) => line.includes(word))).slice(0, 6);
+      return {
+        summary,
+        responsibilities: responsibilities.length ? responsibilities : lines.slice(0, 5),
+        requirements: requirements.length ? requirements : lines.slice(2, 8),
+      };
+    }
+
+    function renderMatchReport(loading = false) {
+      if (!state.selectedJob) {
+        dom.matchReport.innerHTML = '<div class="empty">选择岗位后，可以用当前简历生成匹配报告</div>';
+        dom.matchTime.textContent = "未匹配";
+        return;
+      }
+      if (loading) {
+        dom.matchReport.innerHTML = '<div class="empty">正在读取匹配历史</div>';
+        dom.matchTime.textContent = "读取中";
+        return;
+      }
+      const latest = state.matches[0] || state.matchCache[state.selectedJob.id];
+      if (!latest) {
+        dom.matchReport.innerHTML = `
+          <div class="empty">
+            <div>
+              <strong>还没有匹配报告</strong>
+              <p>点击下方按钮，用当前启用简历和这个岗位 JD 生成匹配结果。</p>
+            </div>
+          </div>
+        `;
+        dom.matchTime.textContent = "未匹配";
+        return;
+      }
+      const score = Number(latest.score || 0);
+      dom.matchTime.textContent = latest.created_at ? `更新于 ${latest.created_at}` : "刚刚更新";
+      dom.matchReport.innerHTML = `
+        <div class="score-grid">
+          <div class="score-card">
+            <div class="score-ring" style="--score:${score};">
+              <div>
+                <strong>${escapeHtml(score)}</strong>
+                <span>匹配分数</span>
+              </div>
+            </div>
+          </div>
+          <div class="grade-card">
+            <small>匹配等级</small>
+            <div class="grade-row">
+              <span class="grade">${escapeHtml(readable(latest.grade, "B"))}</span>
+              <span class="grade-desc">${gradeText(latest.grade)}</span>
+            </div>
+            <p class="muted">${escapeHtml(readable(latest.match_summary, "暂无匹配总结。"))}</p>
+          </div>
+        </div>
+        <section class="report-card">
+          <h3>匹配总结</h3>
+          <p class="muted" style="line-height:1.7;margin:0;">${escapeHtml(readable(latest.match_summary, "暂无匹配总结。"))}</p>
+        </section>
+        ${renderReportList("已匹配优势", latest.strengths, "success")}
+        ${renderReportList("风险缺口", latest.risks, "warning")}
+        ${renderReportList("简历改写建议", latest.rewrite_suggestions, "info")}
+      `;
+    }
+
+    function renderReportList(title, items, type) {
+      const list = Array.isArray(items) && items.length ? items : ["暂无内容"];
+      return `
+        <section class="report-card ${type}">
+          <h3>${escapeHtml(title)}</h3>
+          <ul class="report-list">
+            ${list.map((item, index) => `<li><span>${index + 1}</span><div>${escapeHtml(item)}</div></li>`).join("")}
+          </ul>
+        </section>
+      `;
+    }
+
+    function gradeText(grade) {
+      const map = { A: "高度匹配", B: "良好匹配", C: "基本匹配", D: "偏弱匹配", F: "不建议投递" };
+      return map[grade] || "等待判断";
+    }
+
+    async function runResumeMatch() {
+      if (!state.selectedJob) {
+        showToast("请先选择岗位。");
+        return;
+      }
+      if (!state.activeResume) {
+        showToast("请先到简历库启用一份简历。");
+        return;
+      }
+      dom.matchBtn.disabled = true;
+      dom.matchBtn.textContent = "匹配中";
+      try {
+        const result = await apiFetch(`/api/jobs/${state.selectedJob.id}/resume-match`, { method: "POST" });
+        state.matches.unshift(result);
+        state.matchCache[state.selectedJob.id] = result;
+        renderJobs();
+        renderMatchReport();
+        showToast("匹配报告已生成。");
+      } catch (error) {
+        showToast(`匹配失败：${error.message}`);
+      } finally {
+        dom.matchBtn.disabled = false;
+        dom.matchBtn.textContent = "匹配当前简历";
+      }
+    }
+
+    function showMatchHistory() {
+      if (!state.selectedJob) {
+        showToast("请先选择岗位。");
+        return;
+      }
+      if (!state.matches.length) {
+        showToast("当前岗位还没有匹配历史。");
+        return;
+      }
+      const lines = state.matches.slice(0, 5).map((item) => `${item.created_at || "刚刚"}：${item.score} / ${item.grade}`);
+      alert(lines.join("\n"));
+    }
+
+    async function markFavorite() {
+      if (!state.selectedJob) {
+        showToast("请先选择岗位。");
+        return;
+      }
+      try {
+        const updated = await apiFetch(`/api/jobs/${state.selectedJob.id}/review-status`, {
+          method: "POST",
+          body: JSON.stringify({ status: "liked" }),
+        });
+        replaceJob(updated);
+        showToast("已收藏该岗位。");
+      } catch (error) {
+        showToast(`收藏失败：${error.message}`);
+      }
+    }
+
+    async function markApplied() {
+      if (!state.selectedJob) {
+        return;
+      }
+      try {
+        const updated = await apiFetch(`/api/jobs/${state.selectedJob.id}/application-status`, {
+          method: "POST",
+          body: JSON.stringify({ status: "applied", notes: "前端工作台标记已投递" }),
+        });
+        replaceJob(updated);
+        showToast("已在本地标记为已投递。");
+      } catch (error) {
+        showToast(`标记失败：${error.message}`);
+      }
+    }
+
+    function replaceJob(updated) {
+      state.jobs = state.jobs.map((job) => job.id === updated.id ? updated : job);
+      state.selectedJob = updated;
+      applyFilters();
+      renderDetail();
+    }
+
+    async function copyJobLink() {
+      const link = state.selectedJob?.job_url;
+      if (!link) {
+        showToast("这个岗位没有链接。");
+        return;
+      }
+      try {
+        await navigator.clipboard.writeText(link);
+        showToast("职位链接已复制。");
+      } catch (error) {
+        prompt("复制职位链接", link);
+      }
+    }
+
+    bindEvents();
+    loadAll();
+  </script>
+</body>
+</html>

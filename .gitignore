@@ -15,6 +15,7 @@ build/
 data/*.db
 data/*.sqlite
 data/cookies/
+data/exports/
 cookies.json
 credential.json
 *.log
