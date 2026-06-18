@@ -1,5 +1,5 @@
 # 只放 Pydantic 请求体模型
-from typing import Optional  # 导入 Optional，用来表示可选字段
+from typing import Literal, Optional  # 导入固定值类型和可选类型
 
 from pydantic import BaseModel  # 导入 BaseModel，用来定义接口请求体模型
 
@@ -36,3 +36,9 @@ class ResumeUpdateRequest(BaseModel):  # 定义更新简历的请求体
     source: Optional[str] = None  # 接收可选简历来源，不传则不修改
 
     notes: Optional[str] = None  # 接收可选备注，不传则不修改
+
+
+class ResumeSectionPolishRequest(BaseModel):  # 定义选中段落 AI 润色请求体
+    selected_text: str  # 接收用户在简历中选中的原文
+
+    action: Literal["polish"]  # 第一版只允许润色操作

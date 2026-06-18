@@ -1,0 +1,34 @@
+* { /* 匹配所有元素 */
+  box-sizing: border-box; /* 让宽高包含 padding 和 border */
+} /* 全局盒模型结束 */
+
+html { /* 匹配 html 根元素 */
+  min-width: 0; /* 允许页面根据浏览器宽度自适应 */
+  width: 100%; /* 让根元素跟随视口宽度 */
+  color: var(--cp-text); /* 设置默认文字色 */
+  background: var(--cp-bg); /* 设置默认背景色 */
+  font-family: 'Microsoft YaHei', 'PingFang SC', Arial, sans-serif; /* 设置中文优先字体 */
+} /* html 根元素样式结束 */
+
+body { /* 匹配页面 body */
+  margin: 0; /* 清除浏览器默认外边距 */
+  min-height: 100vh; /* 让页面至少占满一屏高度 */
+  width: 100%; /* 让 body 跟随视口宽度 */
+  background: var(--cp-bg); /* 设置页面背景色 */
+} /* body 样式结束 */
+
+button, /* 匹配按钮 */
+input, /* 匹配输入框 */
+select, /* 匹配选择框 */
+textarea { /* 匹配多行文本框 */
+  font: inherit; /* 让表单控件继承全局字体 */
+} /* 表单字体继承结束 */
+
+a { /* 匹配链接 */
+  color: inherit; /* 链接默认继承父级文字颜色 */
+  text-decoration: none; /* 去掉默认下划线 */
+} /* 链接基础样式结束 */
+
+#app { /* 匹配 Vue 应用挂载节点 */
+  min-height: 100vh; /* 让 Vue 应用至少占满一屏高度 */
+} /* Vue 挂载节点样式结束 */

@@ -12,7 +12,12 @@ app = FastAPI(title="CareerPilot API")  # 创建 FastAPI 应用对象
 
 app.add_middleware(  # 给后端添加跨域配置
     CORSMiddleware,  # 使用 FastAPI 内置的 CORS 中间件
-    allow_origins=["http://localhost:3000", "http://127.0.0.1:3000"],  # 允许本地前端访问
+    allow_origins=[ # 允许访问后端的前端地址列表
+    "http://localhost:3000", # 保留之前可能用过的本地前端地址
+    "http://127.0.0.1:3000", # 保留之前可能用过的本地前端地址
+    "http://localhost:5173", # 允许 Vite 默认开发服务器访问后端
+    "http://127.0.0.1:5173", # 允许使用 127.0.0.1 打开的 Vite 前端访问后端
+], # 前端地址列表结束
     allow_credentials=True,  # 允许携带凭证，后续如果需要 Cookie 可用
     allow_methods=["*"],  # 允许所有 HTTP 方法
     allow_headers=["*"],  # 允许所有请求头

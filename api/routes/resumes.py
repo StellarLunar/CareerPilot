@@ -120,6 +120,104 @@ def get_active_resume() -> dict:  # 定义读取当前启用简历函数
         conn.close()  # 关闭数据库连接
 
 
+
+@router.post("/customize-from-job/{job_id}")  # 定义从岗位创建定制简历接口，对应 POST /api/resumes/customize-from-job/{job_id}
+def customize_resume_from_job(job_id: int) -> dict:  # 定义创建岗位定制简历函数，接收岗位 ID
+    conn = get_db_connection()  # 获取 SQLite 数据库连接
+
+    try:  # 开始数据库操作流程
+        cursor = conn.cursor()  # 创建数据库游标
+
+        cursor.execute("SELECT * FROM jobs WHERE id = ?", (job_id,))  # 查询目标岗位是否存在
+
+        job_row = cursor.fetchone()  # 读取岗位查询结果
+
+        if job_row is None:  # 判断岗位是否不存在
+            raise HTTPException(status_code=404, detail=f"岗位不存在: {job_id}")  # 岗位不存在时返回 404
+
+        job = row_to_dict(job_row)  # 把岗位记录转换成普通字典
+
+
+        existing_resume_sql = (  # 定义查询已有岗位定制简历的 SQL，避免把 Python 注释放进 SQL 字符串
+            "SELECT * "  # 查询简历表里的全部字段
+            "FROM resumes "  # 指定从 resumes 表查询
+            "WHERE target_job_id = ? "  # 用当前岗位 ID 查找对应的定制简历
+            "AND resume_type = 'job_custom' "  # 只查岗位定制类型的简历
+            "ORDER BY id DESC "  # 如果之前已经产生重复数据，就优先返回最新的一份
+            "LIMIT 1"  # 最多只返回一条记录
+        )  # 完成 SQL 字符串拼接
+
+        cursor.execute(existing_resume_sql, (job_id,))  # 执行查询已有定制简历的 SQL
+
+        existing_resume_row = cursor.fetchone()  # 读取已有定制简历的查询结果
+
+        if existing_resume_row is not None:  # 如果这个岗位已经有定制简历
+            return row_to_dict(existing_resume_row)  # 直接返回已有定制简历，不再重复创建
+
+        cursor.execute("SELECT * FROM resumes WHERE status = 'active' ORDER BY id DESC LIMIT 1")  # 查询当前启用的基础简历
+
+        resume_row = cursor.fetchone()  # 读取当前启用简历的查询结果
+
+
+        
+
+        if resume_row is None:  # 判断是否没有启用简历
+            raise HTTPException(status_code=404, detail="当前没有启用简历，无法创建岗位定制简历")  # 没有启用简历时返回 404
+
+        resume = row_to_dict(resume_row)  # 把当前启用简历转换成普通字典
+
+        company = (job.get("company") or "未知公司").strip()  # 读取公司名称，没有则使用兜底文本
+
+        title = (job.get("title") or "未知岗位").strip()  # 读取岗位名称，没有则使用兜底文本
+
+        custom_name = f"{company}-{title}-定制简历"  # 生成定制简历名称
+
+        custom_notes = f"从简历 {resume['id']} 复制，针对岗位 {job_id} 创建"  # 生成定制简历备注
+
+        cursor.execute(  # 执行插入定制简历 SQL
+            """
+            INSERT INTO resumes (
+                name,
+                content,
+                content_format,
+                status,
+                source,
+                notes,
+                parent_resume_id,
+                target_job_id,
+                resume_type,
+                version_name
+            )
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,  # 插入基础字段和岗位定制字段
+            (
+                custom_name,
+                resume["content"],
+                resume["content_format"],
+                "inactive",
+                "manual",
+                custom_notes,
+                resume["id"],
+                job_id,
+                "job_custom",
+                custom_name,
+            ),  # 传入新简历字段值
+        )  # 插入 SQL 执行结束
+
+        new_resume_id = cursor.lastrowid  # 获取刚创建的新简历 ID
+
+        conn.commit()  # 提交数据库修改
+
+        cursor.execute("SELECT * FROM resumes WHERE id = ?", (new_resume_id,))  # 查询刚创建的新简历
+
+        new_resume_row = cursor.fetchone()  # 读取新简历查询结果
+
+        return row_to_dict(new_resume_row)  # 返回新创建的岗位定制简历
+
+    finally:  # 无论成功失败都执行
+        conn.close()  # 关闭数据库连接
+
+
 @router.get("/{resume_id}")  # 定义单份简历详情接口，对应 GET /api/resumes/{resume_id}
 def get_resume(resume_id: int) -> dict:  # 定义读取单份简历函数，接收简历 ID
     conn = get_db_connection()  # 获取 SQLite 数据库连接

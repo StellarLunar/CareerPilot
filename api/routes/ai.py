@@ -10,6 +10,14 @@ from api.config import AI_API_KEY_NAMES, AI_BASE_URL_NAMES, AI_MODEL_NAMES, get_
 
 from api.db import get_db_connection, row_to_dict  # 导入数据库连接和行转换函数
 
+from api.schemas import ResumeSectionPolishRequest  # 导入简历段落润色请求模型
+
+from api.services.ai_service import (  # 导入简历段落润色服务和异常类型
+    AIServiceCallError,
+    AIServiceConfigurationError,
+    AIServiceResponseError,
+    polish_resume_section,
+)
 
 router = APIRouter(tags=["ai"])  # 创建 AI 路由器
 
@@ -497,3 +505,81 @@ def list_job_ai_evaluations(job_id: int) -> dict:  # 定义接口函数，接收
 
     finally:  # 无论成功失败都执行
         conn.close()  # 关闭数据库连接
+
+@router.post("/api/resumes/{resume_id}/ai-polish-section")  # 注册简历段落润色接口
+def polish_resume_section_with_ai(  # 定义润色接口函数
+    resume_id: int,  # 接收简历 ID
+    payload: ResumeSectionPolishRequest,  # 接收润色请求体
+) -> dict:
+    selected_text = payload.selected_text.strip()  # 清理选中文字首尾空白
+
+    if not selected_text:  # 判断选中文字是否为空
+        raise HTTPException(
+            status_code=400,
+            detail="选中内容不能为空",
+        )
+
+    conn = get_db_connection()  # 获取数据库连接
+
+    try:  # 开始查询简历和岗位
+        cursor = conn.cursor()  # 创建数据库游标
+
+        cursor.execute(  # 查询目标简历
+            "SELECT * FROM resumes WHERE id = ?",
+            (resume_id,),
+        )
+
+        resume_row = cursor.fetchone()  # 读取简历记录
+
+        if resume_row is None:  # 判断简历是否不存在
+            raise HTTPException(  # 返回明确的 404 错误
+                status_code=404,
+                detail=f"简历不存在: {resume_id}",
+            )
+
+        resume = row_to_dict(resume_row)  # 将简历记录转换成字典
+
+        if resume.get("resume_type") != "job_custom":  # 判断是否为岗位定制简历
+            raise HTTPException(  # 非岗位定制简历不能使用该接口
+                status_code=400,
+                detail="只有岗位定制简历可以使用该接口",
+            )
+
+        cursor.execute(  # 查询简历关联的目标岗位
+            "SELECT * FROM jobs WHERE id = ?",
+            (resume["target_job_id"],),
+        )
+
+        job_row = cursor.fetchone()  # 读取岗位记录
+
+        if job_row is None:  # 判断目标岗位是否不存在
+            raise HTTPException(
+                status_code=404,
+                detail=f"岗位不存在: {resume['target_job_id']}",
+            )
+
+        job = row_to_dict(job_row)  # 将岗位记录转换成字典
+
+        try:
+            return polish_resume_section(
+                selected_text=selected_text,
+                resume_content=resume["content"],
+                job=job,
+                action=payload.action,
+            )
+
+        except AIServiceConfigurationError as exc:
+            raise HTTPException(
+                status_code=400,
+                detail=str(exc),
+            ) from exc
+
+        except (AIServiceCallError, AIServiceResponseError) as exc:
+            raise HTTPException(
+                status_code=502,
+                detail=str(exc),
+            ) from exc
+
+    finally:  # 无论成功失败都执行
+        conn.close()  # 关闭数据库连接      
+

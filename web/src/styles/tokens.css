@@ -1,0 +1,23 @@
+:root { /* 定义全局设计变量 */
+  --cp-bg: #f6f8fb; /* 页面背景色 */
+  --cp-panel: #ffffff; /* 面板背景色 */
+  --cp-panel-soft: #f9fbfd; /* 柔和面板背景色 */
+  --cp-line: #e5ebf2; /* 默认边框色 */
+  --cp-line-strong: #cbd5e1; /* 强边框色 */
+  --cp-text: #182235; /* 主文字色 */
+  --cp-muted: #657287; /* 次级文字色 */
+  --cp-faint: #94a3b8; /* 弱文字色 */
+  --cp-teal: #0f9f9a; /* 主品牌青绿色 */
+  --cp-teal-dark: #087c78; /* 深青绿色 */
+  --cp-teal-soft: #e9f8f6; /* 浅青绿色背景 */
+  --cp-green: #15935f; /* 成功绿色 */
+  --cp-green-soft: #eaf8f1; /* 成功浅色背景 */
+  --cp-orange: #f28532; /* 警告橙色 */
+  --cp-orange-soft: #fff3e8; /* 警告浅色背景 */
+  --cp-blue: #2f7ed8; /* 信息蓝色 */
+  --cp-blue-soft: #edf5ff; /* 信息浅色背景 */
+  --cp-red: #dc4c4c; /* 错误红色 */
+  --cp-red-soft: #fff0f0; /* 错误浅色背景 */
+  --cp-radius: 8px; /* 标准圆角 */
+  --cp-shadow: 0 14px 36px rgb(15 23 42 / 8%); /* 标准阴影 */
+} /* 全局设计变量结束 */
