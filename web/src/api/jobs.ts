@@ -1,6 +1,6 @@
 import { http } from './http' // 导入统一 axios 实例
 
-import type { ApiListResponse, Job } from './types' // 导入岗位相关类型
+import type { ApiListResponse, BossAssistApplyPayload, BossAssistApplyResult, Job, JobApplyAssist } from './types' // 导入岗位相关类型
 
 export interface ListJobsParams { // 定义岗位列表查询参数
   status?: string // 可选过滤状态，对应后端 filter_status
@@ -35,3 +35,13 @@ export async function updateApplicationStatus(jobId: number, payload: Applicatio
   const response = await http.post<Job>(`/api/jobs/${jobId}/application-status`, payload) // 请求后端投递状态接口
   return response.data // 返回更新后的岗位数据
 } // 更新投递状态函数结束
+
+export async function generateJobGreeting(jobId: number) { // 定义生成 BOSS 打招呼语的函数
+  const response = await http.post<JobApplyAssist>(`/api/jobs/${jobId}/greeting`) // 请求后端生成打招呼语接口
+  return response.data // 返回新建的辅助投递记录
+} // 生成 BOSS 打招呼语函数结束
+
+export async function bossAssistApply(jobId: number, payload: BossAssistApplyPayload) { // 定义启动 BOSS 半自动投递辅助的函数
+  const response = await http.post<BossAssistApplyResult>(`/api/jobs/${jobId}/boss-assist-apply`, payload, { timeout: 180000 }) // 请求后端半自动投递辅助接口，浏览器自动化允许更长等待
+  return response.data // 返回辅助执行结果
+} // 启动 BOSS 半自动投递辅助函数结束

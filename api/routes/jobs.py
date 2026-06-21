@@ -7,7 +7,16 @@ from fastapi import APIRouter, HTTPException, Query  # 导入路由、异常和�
 
 from api.db import get_db_connection, row_to_dict  # 导入数据库连接函数和行转换函数
 
-from api.schemas import ApplicationStatusRequest, ReviewStatusRequest  # 导入岗位状态更新请求体
+from api.schemas import ApplicationStatusRequest, BossAssistApplyRequest, ReviewStatusRequest  # 导入岗位状态更新请求体
+
+from api.services.apply_assist_service import (  # 导入半自动投递辅助服务函数
+    ApplyAssistAutomationError,
+    ApplyAssistBlockedError,
+    generate_greeting,
+    insert_apply_assist,
+    try_fill_boss_greeting,
+    update_apply_assist_status,
+)
 
 
 router = APIRouter(prefix="/api/jobs", tags=["jobs"])  # 创建岗位接口路由器，并统一添加 /api/jobs 前缀
@@ -186,3 +195,138 @@ def update_application_status(job_id: int, payload: ApplicationStatusRequest) ->
 
     finally:  # 无论成功失败都执行
         conn.close()  # 关闭数据库连接
+
+
+@router.post("/{job_id}/greeting")  # 定义生成 BOSS 打招呼语接口
+def generate_job_greeting(job_id: int) -> dict:  # 根据岗位和简历生成打招呼语并写入辅助记录
+    conn = get_db_connection()  # 获取 SQLite 数据库连接
+
+    try:  # 开始数据库和 AI 调用流程
+        cursor = conn.cursor()  # 创建数据库游标
+
+        cursor.execute("SELECT * FROM jobs WHERE id = ?", (job_id,))  # 查询目标岗位
+        job_row = cursor.fetchone()  # 读取岗位记录
+
+        if job_row is None:  # 判断岗位是否存在
+            raise HTTPException(status_code=404, detail=f"岗位不存在: {job_id}")  # 返回岗位不存在
+
+        cursor.execute(  # 优先查询该岗位对应的岗位定制简历
+            "SELECT * FROM resumes "
+            "WHERE target_job_id = ? "
+            "AND resume_type = 'job_custom' "
+            "ORDER BY id DESC "
+            "LIMIT 1",
+            (job_id,),
+        )
+        resume_row = cursor.fetchone()  # 读取岗位定制简历
+
+        if resume_row is None:  # 如果没有岗位定制简历
+            cursor.execute("SELECT * FROM resumes WHERE status = 'active' ORDER BY id DESC LIMIT 1")  # 回退到当前启用简历
+            resume_row = cursor.fetchone()  # 读取当前启用简历
+
+        if resume_row is None:  # 如果没有任何可用简历
+            raise HTTPException(status_code=400, detail="当前没有可用于生成打招呼语的简历")  # 返回可读错误
+
+        job = row_to_dict(job_row)  # 转换岗位记录
+        resume = row_to_dict(resume_row)  # 转换简历记录
+
+        try:  # 开始调用 AI 生成打招呼语
+            generated = generate_greeting(job, resume)  # 获取打招呼语和模型名称
+        except ValueError as exc:  # 捕获配置或响应错误
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        except Exception as exc:  # 捕获 AI 调用异常
+            raise HTTPException(status_code=502, detail=f"AI 打招呼语生成失败: {exc}") from exc
+
+        assist = insert_apply_assist(  # 写入辅助投递记录
+            cursor=cursor,
+            job_id=job_id,
+            resume_id=resume["id"],
+            greeting_text=generated["greeting_text"],
+            model=generated["model"],
+        )
+        conn.commit()  # 提交数据库写入
+
+        return assist  # 返回新建辅助记录
+
+    finally:  # 无论成功失败都关闭连接
+        conn.close()
+
+
+@router.post("/{job_id}/boss-assist-apply")  # 定义 BOSS 半自动投递辅助接口
+def boss_assist_apply(job_id: int, payload: BossAssistApplyRequest) -> dict:  # 根据辅助记录准备打开 BOSS 半自动投递
+    conn = get_db_connection()  # 获取 SQLite 数据库连接
+
+    try:  # 开始查询辅助记录
+        cursor = conn.cursor()  # 创建数据库游标
+
+        cursor.execute("SELECT * FROM jobs WHERE id = ?", (job_id,))  # 查询岗位是否存在
+        job_row = cursor.fetchone()  # 读取岗位记录
+
+        if job_row is None:  # 判断岗位是否存在
+            raise HTTPException(status_code=404, detail=f"岗位不存在: {job_id}")  # 返回岗位不存在
+
+        cursor.execute(  # 查询辅助投递记录是否属于当前岗位
+            "SELECT * FROM job_apply_assists WHERE id = ? AND job_id = ?",
+            (payload.assist_id, job_id),
+        )
+        assist_row = cursor.fetchone()  # 读取辅助记录
+
+        if assist_row is None:  # 判断辅助记录是否存在
+            raise HTTPException(status_code=404, detail=f"辅助投递记录不存在: {payload.assist_id}")  # 返回辅助记录不存在
+
+        job = row_to_dict(job_row)  # 转换岗位记录，供自动化读取 job_url
+        assist = row_to_dict(assist_row)  # 转换辅助记录，供自动化读取打招呼语
+
+        update_apply_assist_status(  # 先记录已经开始打开 BOSS 页面
+            cursor=cursor,
+            assist_id=payload.assist_id,
+            status="opened",
+        )
+        conn.commit()  # 提交 opened 状态，方便中途失败时也有痕迹
+
+        try:  # 开始执行 BOSS 半自动填入
+            result = try_fill_boss_greeting(job.get("job_url") or "", assist["greeting_text"])  # 调用 DrissionPage 自动化
+            updated = update_apply_assist_status(  # 根据自动化结果写回状态
+                cursor=cursor,
+                assist_id=payload.assist_id,
+                status=result["status"],
+                error_message=None if result["status"] == "filled" else result["message"],
+            )
+            conn.commit()  # 提交最终状态
+            return {  # 返回前端可展示的执行结果
+                "assist_id": payload.assist_id,
+                "job_id": job_id,
+                "assist_status": updated["assist_status"],
+                "message": result["message"],
+            }
+        except ApplyAssistBlockedError as exc:  # 登录、验证、空链接等安全阻断
+            updated = update_apply_assist_status(
+                cursor=cursor,
+                assist_id=payload.assist_id,
+                status="blocked",
+                error_message=str(exc),
+            )
+            conn.commit()
+            return {
+                "assist_id": payload.assist_id,
+                "job_id": job_id,
+                "assist_status": updated["assist_status"],
+                "message": str(exc),
+            }
+        except ApplyAssistAutomationError as exc:  # 自动化过程异常
+            updated = update_apply_assist_status(
+                cursor=cursor,
+                assist_id=payload.assist_id,
+                status="failed",
+                error_message=str(exc),
+            )
+            conn.commit()
+            return {
+                "assist_id": payload.assist_id,
+                "job_id": job_id,
+                "assist_status": updated["assist_status"],
+                "message": str(exc),
+            }
+
+    finally:  # 无论成功失败都关闭连接
+        conn.close()

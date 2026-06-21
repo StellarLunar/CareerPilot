@@ -14,6 +14,10 @@ class ApplicationStatusRequest(BaseModel):  # 定义投递状态更新请求体
     notes: Optional[str] = None  # 接收可选备注，不传则不修改备注
 
 
+class BossAssistApplyRequest(BaseModel):  # 定义 BOSS 半自动投递辅助请求体
+    assist_id: int  # 接收要继续执行的辅助投递记录 ID
+
+
 class ResumeCreateRequest(BaseModel):  # 定义创建简历的请求体
     name: str  # 接收简历名称
 

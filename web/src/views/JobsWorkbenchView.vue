@@ -3,10 +3,10 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue' // 导入
 import { useRoute, useRouter } from 'vue-router' // 导入当前路由和路由跳转能力
 import { ElMessage } from 'element-plus' // 导入消息提示组件
 import { Clock, DocumentAdd, MagicStick, Star, StarFilled } from '@element-plus/icons-vue' // 导入页面操作图标
-import { getJob, listJobs, updateReviewStatus } from '@/api/jobs' // 导入岗位读取和收藏状态接口
+import { bossAssistApply, generateJobGreeting, getJob, listJobs, updateApplicationStatus, updateReviewStatus } from '@/api/jobs' // 导入岗位读取、投递辅助和状态接口
 import { getAiConfig, listResumeMatches, matchResumeWithJob } from '@/api/ai' // 导入 AI 配置、匹配历史和匹配接口
 import { customizeResumeFromJob, getActiveResume } from '@/api/resumes' // 导入当前启用简历和定制简历接口
-import type { AiConfig, Job, Resume, ResumeMatch } from '@/api/types' // 导入页面数据类型
+import type { AiConfig, Job, JobApplyAssist, Resume, ResumeMatch } from '@/api/types' // 导入页面数据类型
 
 type SortMode = 'newest' | 'salary' | 'ai' // 定义岗位排序方式
 
@@ -18,12 +18,16 @@ const selectedJobId = ref<number | null>(null) // 保存当前岗位 ID
 const activeResume = ref<Resume | null>(null) // 保存当前启用简历
 const latestMatch = ref<ResumeMatch | null>(null) // 保存最新简历匹配结果
 const matchHistory = ref<ResumeMatch[]>([]) // 保存当前岗位全部匹配历史
+const latestApplyAssist = ref<JobApplyAssist | null>(null) // 保存最新 BOSS 半自动投递辅助记录
 const aiConfig = ref<AiConfig | null>(null) // 保存 AI 配置状态
 const sortMode = ref<SortMode>('newest') // 保存岗位排序方式
 const loadingJobs = ref(false) // 控制岗位列表加载状态
 const loadingDetail = ref(false) // 控制岗位详情加载状态
 const matching = ref(false) // 控制 AI 匹配加载状态
 const customizing = ref(false) // 控制创建岗位定制简历加载状态
+const generatingGreeting = ref(false) // 控制打招呼语生成加载状态
+const assistingApply = ref(false) // 控制 BOSS 半自动投递辅助加载状态
+const markingApplied = ref(false) // 控制标记已投递加载状态
 const favoriteLoading = ref(false) // 控制收藏按钮加载状态
 const historyVisible = ref(false) // 控制匹配历史弹窗
 const errorMessage = ref('') // 保存页面错误信息
@@ -127,6 +131,7 @@ async function selectJob(job: Job) { // 定义选择岗位函数
   loadingDetail.value = true // 开启岗位详情加载状态
   latestMatch.value = null // 清空旧匹配报告
   matchHistory.value = [] // 清空旧匹配历史
+  latestApplyAssist.value = null // 清空旧投递辅助记录
   try { // 开始捕获详情接口异常
     selectedJob.value = await getJob(job.id) // 读取岗位详情
     await loadMatchHistory(job.id) // 读取岗位匹配历史
@@ -206,6 +211,66 @@ async function toggleFavorite() { // 定义切换收藏状态函数
   } // 收藏接口异常处理结束
 } // 切换收藏状态函数结束
 
+async function handleGenerateGreeting() { // 定义生成 BOSS 打招呼语函数
+  if (!selectedJob.value) return // 没有选中岗位时直接结束
+  if (!aiConfig.value?.ready) { // 判断 AI 配置是否就绪
+    ElMessage.warning('AI 配置尚未就绪') // 提示用户检查 AI 配置
+    return // 阻止继续生成
+  } // AI 配置检查结束
+  generatingGreeting.value = true // 开启生成加载状态
+  try { // 开始捕获生成接口异常
+    latestApplyAssist.value = await generateJobGreeting(selectedJob.value.id) // 调用后端生成打招呼语并写入记录
+    ElMessage.success('打招呼语已生成') // 提示生成成功
+  } catch (error) { // 生成失败时进入这里
+    ElMessage.error(error instanceof Error ? error.message : '打招呼语生成失败') // 展示可读错误
+  } finally { // 无论成功失败都执行
+    generatingGreeting.value = false // 关闭生成加载状态
+  } // 生成接口异常处理结束
+} // 生成 BOSS 打招呼语函数结束
+
+async function handleBossAssistApply() { // 定义启动 BOSS 半自动投递辅助函数
+  if (!selectedJob.value || !latestApplyAssist.value) return // 没有岗位或辅助记录时直接结束
+  assistingApply.value = true // 开启辅助投递加载状态
+  try { // 开始捕获辅助投递接口异常
+    const result = await bossAssistApply(selectedJob.value.id, { assist_id: latestApplyAssist.value.id }) // 调用后端半自动投递辅助
+    latestApplyAssist.value = { // 合并最新辅助状态
+      ...latestApplyAssist.value,
+      assist_status: result.assist_status,
+      error_message: result.assist_status === 'filled' ? null : result.message,
+    } // 辅助记录更新结束
+    ElMessage.info(result.message) // 展示后端返回的人机协作提示
+  } catch (error) { // 辅助投递失败时进入这里
+    ElMessage.error(error instanceof Error ? error.message : '半自动投递启动失败') // 展示可读错误
+  } finally { // 无论成功失败都执行
+    assistingApply.value = false // 关闭辅助投递加载状态
+  } // 辅助投递接口异常处理结束
+} // 启动 BOSS 半自动投递辅助函数结束
+
+async function handleMarkApplied() { // 定义标记岗位已投递函数
+  if (!selectedJob.value) return // 没有选中岗位时直接结束
+  markingApplied.value = true // 开启标记已投递加载状态
+  try { // 开始捕获标记接口异常
+    const updated = await updateApplicationStatus(selectedJob.value.id, { // 调用现有投递状态接口
+      status: 'applied',
+      notes: latestApplyAssist.value?.greeting_text || null,
+    })
+    selectedJob.value = { ...selectedJob.value, ...updated } // 同步岗位详情
+    const index = jobs.value.findIndex((job) => job.id === updated.id) // 查找列表中的同一岗位
+    if (index >= 0) jobs.value[index] = { ...jobs.value[index], ...updated } // 同步岗位列表
+    ElMessage.success('已标记为已投递') // 提示标记成功
+  } catch (error) { // 标记失败时进入这里
+    ElMessage.error(error instanceof Error ? error.message : '标记投递失败') // 展示可读错误
+  } finally { // 无论成功失败都执行
+    markingApplied.value = false // 关闭标记加载状态
+  } // 标记接口异常处理结束
+} // 标记岗位已投递函数结束
+
+async function copyGreeting() { // 定义复制打招呼语函数
+  if (!latestApplyAssist.value?.greeting_text) return // 没有可复制文本时直接结束
+  await navigator.clipboard.writeText(latestApplyAssist.value.greeting_text) // 写入系统剪贴板
+  ElMessage.success('打招呼语已复制') // 提示复制成功
+} // 复制打招呼语函数结束
+
 function openMatchHistory() { // 定义打开匹配历史函数
   if (matchHistory.value.length === 0) { // 判断是否存在匹配历史
     ElMessage.info('当前岗位还没有匹配历史') // 提示没有匹配历史
@@ -223,6 +288,7 @@ function clearSelectedJob() { // 定义清空当前岗位函数
   selectedJobId.value = null // 清空岗位 ID
   latestMatch.value = null // 清空匹配报告
   matchHistory.value = [] // 清空匹配历史
+  latestApplyAssist.value = null // 清空投递辅助记录
 } // 清空当前岗位函数结束
 
 function matchesKeyword(job: Job, query: string) { // 定义关键词匹配函数
@@ -338,6 +404,23 @@ function formatRelativeTime(value?: string | null) { // 定义相对时间格式
           <h1>简历匹配报告</h1> <!-- 简历匹配标题 -->
           <span>{{ reportUpdatedText }}</span> <!-- 报告更新时间 -->
         </header> <!-- 简历匹配栏头部结束 -->
+        <section class="apply-assist-card"> <!-- BOSS 半自动投递辅助面板 -->
+          <h2>BOSS 半自动投递</h2> <!-- 投递辅助标题 -->
+          <div class="apply-actions"> <!-- 投递辅助主操作区 -->
+            <el-button data-test="generate-greeting" :loading="generatingGreeting" @click="handleGenerateGreeting">生成打招呼语</el-button> <!-- 生成打招呼语按钮 -->
+            <el-button data-test="boss-assist-apply" type="primary" :disabled="!latestApplyAssist" :loading="assistingApply" @click="handleBossAssistApply">半自动投递到 BOSS</el-button> <!-- 半自动投递辅助按钮 -->
+          </div> <!-- 投递辅助主操作区结束 -->
+          <p v-if="!latestApplyAssist" class="muted-text">先生成打招呼语，再打开 BOSS 辅助投递。</p> <!-- 未生成时的提示 -->
+          <div v-else class="greeting-box"> <!-- 打招呼语展示区 -->
+            <small>状态：{{ latestApplyAssist.assist_status }}</small> <!-- 辅助状态 -->
+            <p>{{ latestApplyAssist.greeting_text }}</p> <!-- 打招呼语正文 -->
+            <p v-if="latestApplyAssist.error_message" class="error-text">{{ latestApplyAssist.error_message }}</p> <!-- 阻塞或失败原因 -->
+            <div class="apply-actions"> <!-- 打招呼语后续操作区 -->
+              <el-button data-test="copy-greeting" @click="copyGreeting">复制</el-button> <!-- 复制打招呼语按钮 -->
+              <el-button data-test="mark-applied" :loading="markingApplied" @click="handleMarkApplied">标记已投递</el-button> <!-- 标记已投递按钮 -->
+            </div> <!-- 打招呼语后续操作区结束 -->
+          </div> <!-- 打招呼语展示区结束 -->
+        </section> <!-- BOSS 半自动投递辅助面板结束 -->
         <el-empty v-if="!latestMatch" description="暂无匹配结果"> <!-- 匹配报告空状态 -->
           <div class="empty-actions"> <!-- 空状态操作区 -->
             <el-button type="primary" :icon="MagicStick" :loading="matching" @click="handleMatch">匹配当前简历</el-button> <!-- 首次匹配按钮 -->
@@ -430,6 +513,14 @@ function formatRelativeTime(value?: string | null) { // 定义相对时间格式
 .source-list dd { margin: 0; color: var(--cp-muted); overflow-wrap: anywhere; } /* 岗位来源内容样式 */
 .source-list a { color: var(--cp-blue); } /* 岗位链接样式 */
 .detail-footer { display: flex; justify-content: space-between; gap: 12px; margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--cp-line); color: var(--cp-faint); font-size: 12px; } /* 岗位时间信息样式 */
+.apply-assist-card { display: grid; gap: 10px; margin-top: 14px; padding: 14px; border: 1px solid var(--cp-line); border-radius: var(--cp-radius); background: var(--cp-panel-soft); } /* BOSS 投递辅助面板样式 */
+.apply-assist-card h2 { margin: 0; color: var(--cp-text); font-size: 15px; } /* 投递辅助标题样式 */
+.apply-actions { display: flex; flex-wrap: wrap; gap: 8px; } /* 投递辅助按钮组布局 */
+.greeting-box { display: grid; gap: 8px; padding: 12px; border: 1px solid #caebdc; border-radius: 6px; background: #fff; } /* 打招呼语展示区样式 */
+.greeting-box small { color: var(--cp-muted); } /* 辅助状态文字样式 */
+.greeting-box p { margin: 0; color: var(--cp-text); line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; } /* 打招呼语正文样式 */
+.muted-text { margin: 0; color: var(--cp-muted); line-height: 1.6; } /* 弱提示文字样式 */
+.error-text { color: var(--cp-red) !important; } /* 投递辅助错误文字样式 */
 .match-card { display: grid; gap: 14px; padding-top: 14px; } /* 匹配报告内容布局 */
 .score-card { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 14px; } /* 匹配分数卡片布局 */
 .score-ring, .grade-card { min-height: 132px; display: grid; place-items: center; align-content: center; border: 1px solid var(--cp-line); border-radius: var(--cp-radius); background: var(--cp-panel); } /* 分数和等级卡片样式 */

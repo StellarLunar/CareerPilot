@@ -31,6 +31,29 @@ export interface Job { // 定义岗位数据结构
   latest_ai_created_at?: string | null // 最新岗位 AI 评估时间
 } // 岗位数据结构结束
 
+export interface JobApplyAssist { // 定义 BOSS 半自动投递辅助记录
+  id: number // 辅助记录 ID
+  job_id: number // 关联岗位 ID
+  resume_id?: number | null // 关联简历 ID
+  greeting_text: string // AI 生成的打招呼语
+  assist_status: string // 辅助投递状态
+  error_message?: string | null // 阻塞或失败原因
+  model?: string | null // 生成时使用的 AI 模型
+  created_at?: string | null // 创建时间
+  updated_at?: string | null // 更新时间
+} // BOSS 半自动投递辅助记录结束
+
+export interface BossAssistApplyPayload { // 定义 BOSS 半自动投递辅助请求体
+  assist_id: number // 要继续执行的辅助记录 ID
+} // BOSS 半自动投递辅助请求体结束
+
+export interface BossAssistApplyResult { // 定义 BOSS 半自动投递辅助响应
+  assist_id: number // 辅助记录 ID
+  job_id: number // 关联岗位 ID
+  assist_status: string // 执行后的辅助状态
+  message: string // 给用户展示的执行结果
+} // BOSS 半自动投递辅助响应结束
+
 export interface Resume { // 定义简历数据结构
   id: number // 简历在 SQLite 中的 ID
   name: string // 简历名称
