@@ -66,6 +66,8 @@ export interface Resume { // 定义简历数据结构
   updated_at?: string | null // 更新时间
   parent_resume_id?: number | null // 父级简历 ID，用于记录定制简历从哪份基础简历复制
   target_job_id?: number | null // 目标岗位 ID，用于记录这份定制简历绑定的岗位
+  target_job_title?: string | null // 目标岗位名称，由简历列表接口关联返回
+  target_company?: string | null // 目标公司名称，由简历列表接口关联返回
   resume_type?: string | null // 简历类型，base 表示基础简历，job_custom 表示岗位定制简历
   version_name?: string | null // 版本名称，用于展示岗位定制简历的人类可读名称
 } // 简历数据结构结束
@@ -77,6 +79,17 @@ export interface ResumePayload { // 定义创建或更新简历时发送给后�
   source: string // 简历来源
   notes?: string | null // 简历备注
 } // 简历提交数据结构结束
+
+export interface DuplicateResumePayload { // 定义复制简历请求体
+  name: string // 新版本名称
+} // 复制简历请求体结束
+
+export interface DeleteResumeResult { // 定义永久删除简历响应
+  deleted: boolean // 是否删除成功
+  resume_id: number // 被删除的简历 ID
+  deleted_match_count: number // 同时删除的岗位匹配记录数量
+  deleted_assist_count: number // 同时删除的投递辅助记录数量
+} // 永久删除简历响应结束
 
 export interface ResumeMatch { // 定义简历和岗位匹配结果
   id: number // 匹配记录 ID

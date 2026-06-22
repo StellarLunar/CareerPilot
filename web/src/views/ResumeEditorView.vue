@@ -7,6 +7,7 @@ import { getAiConfig, polishResumeSection } from '@/api/ai' // 导入 AI 配置�
 import { getJob } from '@/api/jobs' // 导入岗位详情接口
 import { getResume, updateResume } from '@/api/resumes' // 导入简历详情和保存接口
 import type { AiConfig, Job, Resume, ResumeSectionPolishResult } from '@/api/types' // 导入页面需要的数据类型
+import { renderMarkdown } from '@/utils/markdown' // 导入共享 Markdown 安全渲染工具
 
 const route = useRoute() // 获取当前路由对象
 const router = useRouter() // 获取路由跳转对象
@@ -175,52 +176,6 @@ function extractJobKeywords(job: Job | null) { // 定义从岗位中提取关键
   const matched = candidates.filter((keyword) => source.includes(keyword.toLowerCase())) // 筛选 JD 中出现过的关键词
   return matched.length > 0 ? matched : ['项目成果', '技术栈匹配', '业务理解', '沟通协作'] // 有命中时返回命中项，否则返回通用改写方向
 } // 关键词提取函数结束
-
-function renderMarkdown(markdown: string) { // 定义 Markdown 转 HTML 函数
-  const lines = markdown.split(/\r?\n/) // 按行拆分 Markdown 文本
-  const html: string[] = [] // 创建 HTML 片段列表
-  let listOpen = false // 记录当前是否处于无序列表中
-  for (const rawLine of lines) { // 遍历每一行 Markdown
-    const line = rawLine.trim() // 清理当前行首尾空白
-    if (!line) { // 判断当前行是否为空行
-      if (listOpen) { html.push('</ul>'); listOpen = false } // 空行时关闭未结束的列表
-      html.push('<div class="preview-gap"></div>') // 插入预览间距
-      continue // 处理下一行
-    } // 空行处理结束
-    if (line.startsWith('# ')) { // 判断是否一级标题
-      if (listOpen) { html.push('</ul>'); listOpen = false } // 标题前关闭未结束的列表
-      html.push('<h1>' + inlineMarkdown(line.slice(2)) + '</h1>') // 输出一级标题
-      continue // 处理下一行
-    } // 一级标题处理结束
-    if (line.startsWith('## ')) { // 判断是否二级标题
-      if (listOpen) { html.push('</ul>'); listOpen = false } // 标题前关闭未结束的列表
-      html.push('<h2>' + inlineMarkdown(line.slice(3)) + '</h2>') // 输出二级标题
-      continue // 处理下一行
-    } // 二级标题处理结束
-    if (line.startsWith('**') && line.endsWith('**')) { // 判断是否整行加粗标题
-      if (listOpen) { html.push('</ul>'); listOpen = false } // 标题前关闭未结束的列表
-      html.push('<h3>' + inlineMarkdown(line) + '</h3>') // 输出三级标题
-      continue // 处理下一行
-    } // 加粗标题处理结束
-    if (line.startsWith('- ')) { // 判断是否无序列表项
-      if (!listOpen) { html.push('<ul>'); listOpen = true } // 如果列表未打开则打开列表
-      html.push('<li>' + inlineMarkdown(line.slice(2)) + '</li>') // 输出列表项
-      continue // 处理下一行
-    } // 无序列表处理结束
-    if (listOpen) { html.push('</ul>'); listOpen = false } // 普通段落前关闭未结束的列表
-    html.push('<p>' + inlineMarkdown(line) + '</p>') // 输出普通段落
-  } // Markdown 行遍历结束
-  if (listOpen) html.push('</ul>') // 如果最后仍处于列表中则关闭列表
-  return html.join('') // 返回拼接后的 HTML
-} // Markdown 转 HTML 函数结束
-
-function inlineMarkdown(value: string) { // 定义行内 Markdown 渲染函数
-  return escapeHtml(value).replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>') // 渲染加粗文本
-} // 行内 Markdown 渲染函数结束
-
-function escapeHtml(value: string) { // 定义 HTML 转义函数
-  return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;') // 转义常见 HTML 特殊字符
-} // HTML 转义函数结束
 
 function safeText(value?: string | null, fallback = '-') { // 定义安全文本函数
   return value && value.trim().length > 0 ? value : fallback // 有内容时返回原文，否则返回兜底文本

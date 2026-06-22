@@ -53,6 +53,10 @@ class ResumeUpdateRequest(BaseModel):  # 定义更新简历的请求体
     notes: Optional[str] = None  # 接收可选备注，不传则不修改
 
 
+class ResumeDuplicateRequest(BaseModel):  # 定义复制简历时使用的请求体
+    name: str  # 接收新版本名称
+
+
 class ResumeSectionPolishRequest(BaseModel):  # 定义选中段落 AI 润色请求体
     selected_text: str  # 接收用户在简历中选中的原文
 

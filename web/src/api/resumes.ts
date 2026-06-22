@@ -1,6 +1,6 @@
 import { http } from './http' // 导入统一 axios 实例
 
-import type { ApiListResponse, Resume, ResumePayload } from './types' // 导入简历相关类型
+import type { ApiListResponse, DeleteResumeResult, DuplicateResumePayload, Resume, ResumePayload } from './types' // 导入简历相关类型
 
 export interface ListResumesParams { // 定义简历列表查询参数
   status?: string // 可选简历状态，例如 active 或 inactive
@@ -40,3 +40,13 @@ export async function customizeResumeFromJob(jobId: number) { // 定义从岗位
   const response = await http.post<Resume>(`/api/resumes/customize-from-job/${jobId}`) // 请求后端岗位定制简历创建接口
   return response.data // 返回刚创建的定制简历数据
 } // 从岗位复制定制简历函数结束
+
+export async function duplicateResume(resumeId: number, payload: DuplicateResumePayload) { // 定义复制简历版本函数
+  const response = await http.post<Resume>(`/api/resumes/${resumeId}/duplicate`, payload) // 请求后端复制简历接口
+  return response.data // 返回新版本简历
+} // 复制简历版本函数结束
+
+export async function deleteResume(resumeId: number) { // 定义永久删除简历函数
+  const response = await http.delete<DeleteResumeResult>(`/api/resumes/${resumeId}`) // 请求后端删除简历接口
+  return response.data // 返回删除数量摘要
+} // 永久删除简历函数结束

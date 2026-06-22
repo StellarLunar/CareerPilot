@@ -29,6 +29,9 @@ declare module 'vue' {
     ElTable: typeof import('element-plus/es')['ElTable']
     ElTableColumn: typeof import('element-plus/es')['ElTableColumn']
     ElTag: typeof import('element-plus/es')['ElTag']
+    ResumeCard: typeof import('./src/components/resumes/ResumeCard.vue')['default']
+    ResumeCreateDialog: typeof import('./src/components/resumes/ResumeCreateDialog.vue')['default']
+    ResumePreview: typeof import('./src/components/resumes/ResumePreview.vue')['default']
     RouterLink: typeof import('vue-router')['RouterLink']
     RouterView: typeof import('vue-router')['RouterView']
   }

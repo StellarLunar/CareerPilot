@@ -1,5 +1,5 @@
 <script setup lang="ts"> // 使用 Vue 3 setup 语法并启用 TypeScript
-import { computed, onMounted, ref, watch } from 'vue' // 导入响应式、计算属性、挂载和监听能力
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue' // 导入响应式、计算属性和生命周期能力
 import { useRoute, useRouter } from 'vue-router' // 导入当前路由和路由控制能力
 import { ElMessage } from 'element-plus' // 导入消息提示组件
 import { Bell, Briefcase, CircleCheck, Close, DataBoard, Document, Download, Promotion, QuestionFilled, Refresh, Search, Setting, Star, Tickets, Upload } from '@element-plus/icons-vue' // 导入页面使用的 Element Plus 图标
@@ -16,6 +16,8 @@ const shellJobs = ref<Job[]>([]) // 保存用于左侧统计和导出的岗位
 const activeResumeName = ref('未启用简历') // 保存当前启用简历名称
 const aiReady = ref(false) // 保存 AI 是否就绪
 const refreshing = ref(false) // 控制刷新按钮加载状态
+const sidebarStorageKey = 'careerpilot:sidebar-collapsed' // 定义侧栏折叠状态的本地存储键
+const sidebarCollapsed = ref(typeof window !== 'undefined' && window.localStorage.getItem(sidebarStorageKey) === 'true') // 恢复用户上次选择的侧栏状态
 const keyword = ref('') // 保存关键词筛选值
 const city = ref('') // 保存城市筛选值
 const experience = ref('') // 保存经验筛选值
@@ -52,7 +54,12 @@ const jobViews: Array<{ label: string; value: JobView; icon: typeof Briefcase }>
 
 onMounted(() => { // 页面壳层挂载后执行
   void loadShellData() // 加载简历、AI 和岗位统计数据
+  window.addEventListener('careerpilot:refresh-shell', refreshShellData) // 监听简历库触发的壳层刷新事件
 }) // 页面壳层挂载逻辑结束
+
+onBeforeUnmount(() => { // 页面壳层卸载前执行
+  window.removeEventListener('careerpilot:refresh-shell', refreshShellData) // 移除壳层刷新监听
+}) // 页面壳层卸载逻辑结束
 
 watch(() => route.query, () => { // 监听路由筛选参数变化
   keyword.value = String(route.query.q || '') // 同步关键词参数
@@ -65,9 +72,18 @@ watch(() => route.query, () => { // 监听路由筛选参数变化
 async function loadShellData() { // 定义壳层数据加载函数
   const [jobsResult, resumeResult, aiResult] = await Promise.allSettled([listJobs({ limit: 500 }), getActiveResume(), getAiConfig()]) // 并行调用三个本地接口
   if (jobsResult.status === 'fulfilled') shellJobs.value = jobsResult.value.items // 保存岗位统计数据
-  if (resumeResult.status === 'fulfilled') activeResumeName.value = resumeResult.value.name // 保存当前简历名称
+  activeResumeName.value = resumeResult.status === 'fulfilled' ? resumeResult.value.name : '未启用简历' // 保存当前简历名称或空状态
   if (aiResult.status === 'fulfilled') aiReady.value = aiResult.value.ready // 保存 AI 就绪状态
 } // 壳层数据加载函数结束
+
+function refreshShellData() { // 定义外部壳层刷新事件处理函数
+  void loadShellData() // 重新读取当前启用简历和全局摘要
+} // 外部壳层刷新事件处理结束
+
+function toggleSidebar() { // 定义侧栏折叠切换函数
+  sidebarCollapsed.value = !sidebarCollapsed.value // 切换侧栏显示状态
+  window.localStorage.setItem(sidebarStorageKey, String(sidebarCollapsed.value)) // 保存用户的侧栏偏好
+} // 侧栏折叠切换函数结束
 
 async function refreshData() { // 定义刷新数据函数
   refreshing.value = true // 开启刷新加载状态
@@ -177,7 +193,15 @@ function exportJobs() { // 定义导出岗位函数
         <span class="avatar" title="当前用户">W</span> <!-- 用户头像 -->
       </nav> <!-- 顶部操作区结束 -->
     </header> <!-- 顶部栏结束 -->
-    <div class="layout-body"> <!-- 主体区域 -->
+    <div class="layout-body" :class="{ 'sidebar-collapsed': sidebarCollapsed }"> <!-- 主体区域 -->
+      <button
+        class="sidebar-toggle"
+        type="button"
+        data-test="sidebar-toggle"
+        :aria-label="sidebarCollapsed ? '展开菜单' : '收起菜单'"
+        :title="sidebarCollapsed ? '展开菜单' : '收起菜单'"
+        @click="toggleSidebar"
+      >{{ sidebarCollapsed ? '›' : '‹' }}</button> <!-- 侧栏折叠与展开按钮 -->
       <aside class="sidebar"> <!-- 左侧栏 -->
         <nav class="nav-list"> <!-- 主导航列表 -->
           <RouterLink class="nav-link" active-class="active" to="/"> <!-- 岗位工作台导航 -->
@@ -251,8 +275,13 @@ function exportJobs() { // 定义导出岗位函数
 .icon-button:hover { color: var(--cp-teal-dark); } /* 图标按钮悬停样式 */
 .avatar { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 50%; color: #fff; background: #123a43; font-weight: 700; } /* 用户头像样式 */
 .spinning { animation: spin 0.9s linear infinite; } /* 刷新旋转状态 */
-.layout-body { height: calc(100vh - 72px); display: grid; grid-template-columns: 232px minmax(0, 1fr); } /* 主体布局 */
+.layout-body { height: calc(100vh - 72px); position: relative; display: grid; grid-template-columns: 232px minmax(0, 1fr); transition: grid-template-columns 180ms ease; } /* 主体布局 */
+.layout-body.sidebar-collapsed { grid-template-columns: 0 minmax(0, 1fr); } /* 侧栏完全折叠后的主体布局 */
 .sidebar { min-height: 0; overflow-y: auto; border-right: 1px solid var(--cp-line); background: var(--cp-panel); } /* 左侧栏样式 */
+.sidebar-collapsed .sidebar { visibility: hidden; overflow: hidden; border-right: 0; } /* 折叠时彻底隐藏侧栏内容 */
+.sidebar-toggle { width: 30px; height: 38px; position: absolute; top: 14px; left: 216px; z-index: 12; display: grid; place-items: center; padding: 0; border: 1px solid var(--cp-line); border-radius: 9px; color: var(--cp-muted); background: var(--cp-panel); box-shadow: 0 6px 18px rgb(15 23 42 / 10%); cursor: pointer; font-size: 24px; line-height: 1; transition: left 180ms ease, border-color 160ms ease, color 160ms ease; } /* 侧栏边缘折叠按钮 */
+.sidebar-toggle:hover { border-color: var(--cp-teal); color: var(--cp-teal-dark); } /* 侧栏按钮悬停样式 */
+.sidebar-collapsed .sidebar-toggle { left: 12px; } /* 折叠后保留左边缘展开按钮 */
 .nav-list { display: grid; gap: 4px; padding: 14px 12px; } /* 主导航列表样式 */
 .nav-link { min-height: 42px; display: flex; align-items: center; gap: 10px; padding: 0 14px; border-radius: var(--cp-radius); color: var(--cp-muted); } /* 主导航项样式 */
 .nav-link:hover { background: #f1f5f9; } /* 主导航悬停样式 */
@@ -273,7 +302,7 @@ function exportJobs() { // 定义导出岗位函数
 .main-content { min-width: 0; min-height: 0; overflow: auto; background: var(--cp-bg); } /* 主内容区样式 */
 @keyframes spin { to { transform: rotate(360deg); } } /* 刷新图标动画 */
 @media (max-width: 1580px) { .brand { flex-basis: 170px; } .resume-chip { width: 220px; } .manage-resume span, .toolbar-button span { display: none; } .manage-resume, .toolbar-button { width: 42px; padding: 0; } .topbar-search { max-width: 320px; } } /* 中等宽度顶栏适配 */
-@media (max-width: 1200px) { .topbar { height: auto; min-height: 72px; flex-wrap: wrap; align-content: center; padding: 10px 16px; } .brand { flex: 0 0 auto; } .resume-chip { width: min(260px, calc(100vw - 32px)); } .ai-status { margin-left: auto; } .topbar-search { order: 2; flex: 1 0 100%; max-width: none; margin-left: 0; } .topbar-actions { margin-left: auto; } .layout-body { height: auto; min-height: calc(100vh - 92px); grid-template-columns: 220px minmax(0, 1fr); } } /* 窄桌面顶栏换行适配 */
-@media (max-width: 900px) { .topbar { gap: 8px; } .brand { flex-basis: 150px; font-size: 20px; } .brand-mark { width: 32px; height: 32px; } .resume-chip { width: 210px; } .layout-body { grid-template-columns: 72px minmax(0, 1fr); } .sidebar { overflow: visible; } .nav-list { padding: 10px; } .nav-link { justify-content: center; padding: 0; } .nav-link span { display: none; } .sidebar-section { display: none; } } /* 平板宽度侧栏收起为图标栏 */
-@media (max-width: 680px) { .topbar { padding: 8px 10px; } .brand { flex-basis: auto; } .brand span:last-child { display: none; } .resume-chip { flex: 1 1 180px; width: auto; min-width: 0; } .manage-resume, .toolbar-button, .icon-button { width: 36px; height: 36px; } .ai-status { order: 1; width: 100%; margin-left: 0; } .topbar-actions { order: 3; width: 100%; justify-content: flex-end; } .topbar-search { height: 38px; } .avatar { width: 32px; height: 32px; } .layout-body { min-height: calc(100vh - 154px); grid-template-columns: 56px minmax(0, 1fr); } .nav-list { padding: 8px 6px; } .nav-link { min-height: 38px; } } /* 手机宽度顶栏和图标栏适配 */
+@media (max-width: 1200px) { .topbar { height: auto; min-height: 72px; flex-wrap: wrap; align-content: center; padding: 10px 16px; } .brand { flex: 0 0 auto; } .resume-chip { width: min(260px, calc(100vw - 32px)); } .ai-status { margin-left: auto; } .topbar-search { order: 2; flex: 1 0 100%; max-width: none; margin-left: 0; } .topbar-actions { margin-left: auto; } .layout-body { height: auto; min-height: calc(100vh - 92px); grid-template-columns: 220px minmax(0, 1fr); } .layout-body.sidebar-collapsed { grid-template-columns: 0 minmax(0, 1fr); } .sidebar-toggle { left: 204px; } .sidebar-collapsed .sidebar-toggle { left: 12px; } } /* 窄桌面顶栏换行适配 */
+@media (max-width: 900px) { .topbar { gap: 8px; } .brand { flex-basis: 150px; font-size: 20px; } .brand-mark { width: 32px; height: 32px; } .resume-chip { width: 210px; } .layout-body { grid-template-columns: 72px minmax(0, 1fr); } .layout-body.sidebar-collapsed { grid-template-columns: 0 minmax(0, 1fr); } .sidebar-toggle { left: 56px; } .sidebar-collapsed .sidebar-toggle { left: 12px; } .sidebar { overflow: visible; } .nav-list { padding: 10px; } .nav-link { justify-content: center; padding: 0; } .nav-link span { display: none; } .sidebar-section { display: none; } } /* 平板宽度侧栏收起为图标栏 */
+@media (max-width: 680px) { .topbar { padding: 8px 10px; } .brand { flex-basis: auto; } .brand span:last-child { display: none; } .resume-chip { flex: 1 1 180px; width: auto; min-width: 0; } .manage-resume, .toolbar-button, .icon-button { width: 36px; height: 36px; } .ai-status { order: 1; width: 100%; margin-left: 0; } .topbar-actions { order: 3; width: 100%; justify-content: flex-end; } .topbar-search { height: 38px; } .avatar { width: 32px; height: 32px; } .layout-body { min-height: calc(100vh - 154px); grid-template-columns: 56px minmax(0, 1fr); } .layout-body.sidebar-collapsed { grid-template-columns: 0 minmax(0, 1fr); } .sidebar-toggle { left: 40px; } .sidebar-collapsed .sidebar-toggle { left: 8px; } .nav-list { padding: 8px 6px; } .nav-link { min-height: 38px; } } /* 手机宽度顶栏和图标栏适配 */
 </style> <!-- 当前组件样式结束 -->

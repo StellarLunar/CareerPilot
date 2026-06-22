@@ -29,6 +29,10 @@ export default defineConfig({ // 导出 Vite 配置
       '@': fileURLToPath(new URL('./src', import.meta.url)), // 把 @ 指向 src 目录
     }, // 路径别名配置结束
   }, // 模块解析配置结束
+  server: { // 配置本地开发服务器
+    host: '127.0.0.1', // 明确监听 IPv4 回环地址，让 localhost 和 127.0.0.1 都可访问
+    port: 5173, // 固定开发端口，保持项目访问地址稳定
+  }, // 本地开发服务器配置结束
   test: { // 配置 Vitest 测试运行环境
     server: { // 配置测试服务器的依赖处理方式
       deps: { // 指定必须经过 Vite 转换的依赖

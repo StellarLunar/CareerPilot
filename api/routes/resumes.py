@@ -6,7 +6,7 @@ from fastapi import APIRouter, HTTPException, Query  # 导入路由器、接口�
 
 from api.db import get_db_connection, row_to_dict  # 导入数据库连接函数和行转换函数
 
-from api.schemas import ResumeCreateRequest, ResumeUpdateRequest  # 导入创建简历和更新简历请求体
+from api.schemas import ResumeCreateRequest, ResumeDuplicateRequest, ResumeUpdateRequest  # 导入简历相关请求体
 
 
 router = APIRouter(prefix="/api/resumes", tags=["resumes"])  # 创建简历库路由器，并统一添加 /api/resumes 前缀
@@ -27,12 +27,29 @@ def list_resumes(status: Optional[str] = Query(default=None)) -> dict:  # 定义
 
         if status:  # 判断是否传入状态过滤条件
             cursor.execute(  # 执行带状态过滤的简历查询
-                "SELECT * FROM resumes WHERE status = ? ORDER BY id DESC",  # 查询指定状态的简历并按 ID 倒序返回
+                """
+                SELECT resumes.*,
+                       jobs.title AS target_job_title,
+                       jobs.company AS target_company
+                FROM resumes
+                LEFT JOIN jobs ON jobs.id = resumes.target_job_id
+                WHERE resumes.status = ?
+                ORDER BY resumes.id DESC
+                """,  # 查询指定状态的简历并带出目标岗位摘要
                 (status,),  # 传入状态参数
             )  # SQL 执行结束
 
         else:  # 如果没有传入状态过滤条件
-            cursor.execute("SELECT * FROM resumes ORDER BY id DESC")  # 查询全部简历并按 ID 倒序返回
+            cursor.execute(  # 查询全部简历并带出目标岗位摘要
+                """
+                SELECT resumes.*,
+                       jobs.title AS target_job_title,
+                       jobs.company AS target_company
+                FROM resumes
+                LEFT JOIN jobs ON jobs.id = resumes.target_job_id
+                ORDER BY resumes.id DESC
+                """
+            )
 
         rows = cursor.fetchall()  # 读取全部查询结果
 
@@ -98,6 +115,65 @@ def create_resume(payload: ResumeCreateRequest) -> dict:  # 定义创建简历�
 
     finally:  # 无论成功失败都执行
         conn.close()  # 关闭数据库连接
+
+
+@router.post("/{resume_id}/duplicate")  # 定义复制简历接口
+def duplicate_resume(resume_id: int, payload: ResumeDuplicateRequest) -> dict:
+    name = payload.name.strip()  # 清理新版本名称
+
+    if not name:  # 判断新版本名称是否为空
+        raise HTTPException(status_code=400, detail="简历名称不能为空")
+
+    conn = get_db_connection()  # 获取 SQLite 数据库连接
+
+    try:
+        cursor = conn.cursor()
+        cursor.execute("SELECT * FROM resumes WHERE id = ?", (resume_id,))
+        source_row = cursor.fetchone()
+
+        if source_row is None:
+            raise HTTPException(status_code=404, detail=f"简历不存在: {resume_id}")
+
+        source_resume = row_to_dict(source_row)
+        cursor.execute(
+            """
+            INSERT INTO resumes (
+                name,
+                content,
+                content_format,
+                status,
+                source,
+                notes,
+                parent_resume_id,
+                target_job_id,
+                resume_type,
+                version_name
+            )
+            VALUES (?, ?, ?, 'inactive', ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                name,
+                source_resume["content"],
+                source_resume["content_format"],
+                source_resume["source"],
+                source_resume["notes"],
+                source_resume["parent_resume_id"],
+                source_resume["target_job_id"],
+                source_resume["resume_type"],
+                name,
+            ),
+        )
+        duplicated_resume_id = cursor.lastrowid
+        conn.commit()
+        cursor.execute("SELECT * FROM resumes WHERE id = ?", (duplicated_resume_id,))
+        return row_to_dict(cursor.fetchone())
+
+    except Exception:
+        conn.rollback()
+        raise
+
+    finally:
+        conn.close()
 
 
 @router.get("/active/current")  # 定义获取当前启用简历接口，对应 GET /api/resumes/active/current
@@ -333,3 +409,66 @@ def activate_resume(resume_id: int) -> dict:  # 定义启用简历函数，接�
 
     finally:  # 无论成功失败都执行
         conn.close()  # 关闭数据库连接
+
+
+@router.delete("/{resume_id}")  # 定义永久删除简历接口
+def delete_resume(resume_id: int) -> dict:
+    conn = get_db_connection()
+
+    try:
+        cursor = conn.cursor()
+        cursor.execute("SELECT * FROM resumes WHERE id = ?", (resume_id,))
+        resume_row = cursor.fetchone()
+
+        if resume_row is None:
+            raise HTTPException(status_code=404, detail=f"简历不存在: {resume_id}")
+
+        resume = row_to_dict(resume_row)
+
+        if resume["status"] == "active":
+            raise HTTPException(
+                status_code=409,
+                detail="当前启用简历不能删除，请先启用其他简历",
+            )
+
+        cursor.execute(
+            "SELECT COUNT(*) FROM resumes WHERE parent_resume_id = ?",
+            (resume_id,),
+        )
+        child_count = cursor.fetchone()[0]
+
+        if child_count:
+            raise HTTPException(
+                status_code=409,
+                detail="该基础简历仍有岗位定制版本，不能删除",
+            )
+
+        cursor.execute(
+            "SELECT COUNT(*) FROM resume_job_matches WHERE resume_id = ?",
+            (resume_id,),
+        )
+        deleted_match_count = cursor.fetchone()[0]
+        cursor.execute(
+            "SELECT COUNT(*) FROM job_apply_assists WHERE resume_id = ?",
+            (resume_id,),
+        )
+        deleted_assist_count = cursor.fetchone()[0]
+
+        cursor.execute("DELETE FROM resume_job_matches WHERE resume_id = ?", (resume_id,))
+        cursor.execute("DELETE FROM job_apply_assists WHERE resume_id = ?", (resume_id,))
+        cursor.execute("DELETE FROM resumes WHERE id = ?", (resume_id,))
+        conn.commit()
+
+        return {
+            "deleted": True,
+            "resume_id": resume_id,
+            "deleted_match_count": deleted_match_count,
+            "deleted_assist_count": deleted_assist_count,
+        }
+
+    except Exception:
+        conn.rollback()
+        raise
+
+    finally:
+        conn.close()
