@@ -29,4 +29,11 @@ export default defineConfig({ // 导出 Vite 配置
       '@': fileURLToPath(new URL('./src', import.meta.url)), // 把 @ 指向 src 目录
     }, // 路径别名配置结束
   }, // 模块解析配置结束
+  test: { // 配置 Vitest 测试运行环境
+    server: { // 配置测试服务器的依赖处理方式
+      deps: { // 指定必须经过 Vite 转换的依赖
+        inline: [/element-plus/], // Element Plus 会导入 CSS，不能交给原生 Node 直接加载
+      }, // 测试依赖配置结束
+    }, // 测试服务器配置结束
+  }, // Vitest 配置结束
 }) // Vite 配置结束

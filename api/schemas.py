@@ -1,7 +1,7 @@
 # 只放 Pydantic 请求体模型
 from typing import Literal, Optional  # 导入固定值类型和可选类型
 
-from pydantic import BaseModel  # 导入 BaseModel，用来定义接口请求体模型
+from pydantic import BaseModel, Field  # 导入 BaseModel，用来定义接口请求体模型
 
 
 class ReviewStatusRequest(BaseModel):  # 定义人工筛选状态更新请求体
@@ -16,6 +16,17 @@ class ApplicationStatusRequest(BaseModel):  # 定义投递状态更新请求体
 
 class BossAssistApplyRequest(BaseModel):  # 定义 BOSS 半自动投递辅助请求体
     assist_id: int  # 接收要继续执行的辅助投递记录 ID
+
+
+class CookieContentRequest(BaseModel):
+    content: str
+
+
+class CrawlTaskCreateRequest(BaseModel):
+    keyword: str = Field(min_length=1, max_length=100)
+    city: str = Field(min_length=1, max_length=30)
+    limit: int = Field(ge=1, le=30)
+    risk_acknowledged: bool
 
 
 class ResumeCreateRequest(BaseModel):  # 定义创建简历的请求体

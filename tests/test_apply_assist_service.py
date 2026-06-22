@@ -74,6 +74,37 @@ def test_try_fill_boss_greeting_opens_page_clicks_chat_and_inputs_text():
     assert result["status"] == "filled"
 
 
+def test_try_fill_boss_greeting_uses_cookie_provider_by_default(monkeypatch):
+    page = FakePage(
+        body_text="Python 后端工程师岗位详情",
+        chat_button=FakeElement(),
+        input_box=FakeElement(),
+    )
+    loaded = {"called": False}
+    applied = []
+
+    def fake_loader():
+        loaded["called"] = True
+        return ([{"name": "wt2", "value": "secret", "domain": ".zhipin.com"}], "database")
+
+    monkeypatch.setattr("api.services.apply_assist_service.load_active_cookies", fake_loader)
+    monkeypatch.setattr(
+        "api.services.apply_assist_service.apply_cookie_list",
+        lambda target_page, cookies: applied.extend(cookies),
+    )
+
+    result = try_fill_boss_greeting(
+        "https://www.zhipin.com/job_detail/test.html",
+        "您好，期待沟通。",
+        page_factory=lambda: page,
+        sleep_func=lambda seconds: None,
+    )
+
+    assert loaded["called"] is True
+    assert applied[0]["name"] == "wt2"
+    assert result["status"] == "filled"
+
+
 def test_try_fill_boss_greeting_returns_manual_required_when_input_missing():
     page = FakePage(
         body_text="Python 后端工程师岗位详情",

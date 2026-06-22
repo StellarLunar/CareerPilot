@@ -1,55 +1,126 @@
-export interface CrawlTaskPayload { // 定义创建抓取任务时需要的配置
-  source: 'boss' // 数据源，当前只支持 boss
-  keyword: string // 搜索关键词
-  city: string // 搜索城市
-  page_limit: number // 页数上限
-  interval_range: string // 抓取间隔范围，例如 8-15
-  risk_mode: 'conservative' | 'normal' // 风控模式
-  new_only: boolean // 是否只抓新岗位
-  fetch_detail: boolean // 是否抓详情页
-} // 抓取任务配置结束
+import { http } from './http'
 
-export interface CrawlTask { // 定义抓取任务状态
-  id: string // 前端临时任务 ID，后端接入后会换成真实 ID
-  status: 'idle' | 'running' | 'paused' | 'stopped' | 'finished' | 'failed' // 任务状态
-  progress: number // 任务进度，范围 0 到 100
-  crawled_count: number // 已抓取数量
-  new_count: number // 新增数量
-  duplicate_count: number // 重复数量
-  filtered_count: number // 过滤数量
-  current_page: number // 当前页码
-  total_pages: number // 总页数
-  current_job_title: string // 当前处理的岗位名称
-} // 抓取任务状态结束
+export type CrawlTaskStatus = 'pending' | 'running' | 'pausing' | 'paused' | 'stopping' | 'stopped' | 'succeeded' | 'failed'
 
-export interface CrawlTaskLog { // 定义抓取任务日志
-  id: string // 日志 ID
-  level: 'info' | 'warning' | 'error' // 日志级别
-  message: string // 日志内容
-  created_at: string // 日志时间
-} // 抓取任务日志结束
+export interface CookieStatus {
+  configured: boolean
+  ready: boolean
+  storage_source: 'database' | 'file' | null
+  cookie_count?: number
+  validation_status?: 'valid' | 'invalid' | 'indeterminate'
+  login_confirmed_at?: string | null
+  message: string
+}
 
-export interface CrawlResultPreview { // 定义抓取结果预览
-  id: string // 前端临时结果 ID
-  title: string // 岗位名称
-  company: string // 公司名称
-  salary: string // 薪资
-  city: string // 城市
-  status: '新增' | '重复' | '过滤' // 抓取结果状态
-  created_at: string // 创建时间
-} // 抓取结果预览结束
+export interface CookieHistoryRecord {
+  id: number | null
+  cookie_fingerprint?: string
+  cookie_count?: number
+  input_format?: string
+  validation_status: string
+  validation_message?: string
+  submitted_at?: string
+  login_confirmed_at?: string | null
+  last_validated_at?: string
+  validation_count?: number
+  is_active: boolean
+  storage_source: string
+}
 
-export function createLocalCrawlTask(payload: CrawlTaskPayload): CrawlTask { // 创建一个前端本地模拟抓取任务
-  return { // 返回本地模拟任务对象
-    id: `local-${Date.now()}`, // 使用当前时间生成本地临时任务 ID
-    status: 'idle', // 默认任务状态是未开始
-    progress: 0, // 默认进度是 0
-    crawled_count: 0, // 默认已抓取数量是 0
-    new_count: 0, // 默认新增数量是 0
-    duplicate_count: 0, // 默认重复数量是 0
-    filtered_count: 0, // 默认过滤数量是 0
-    current_page: 0, // 默认当前页是 0
-    total_pages: payload.page_limit, // 总页数来自任务配置
-    current_job_title: '未开始', // 默认当前岗位是未开始
-  } // 本地模拟任务对象结束
-} // 创建本地模拟抓取任务函数结束
+export interface CrawlTaskPayload {
+  keyword: string
+  city: string
+  limit: number
+  risk_acknowledged: boolean
+}
+
+export interface CrawlTask {
+  id: number
+  source?: string
+  keyword: string
+  city: string
+  city_code?: string | null
+  limit: number
+  status: CrawlTaskStatus
+  processed_count: number
+  inserted_count: number
+  duplicate_count: number
+  skipped_count: number
+  current_job_title?: string | null
+  error_message?: string | null
+  created_at: string
+  started_at?: string | null
+  finished_at?: string | null
+}
+
+export interface CrawlTaskLog {
+  id: number
+  task_id: number
+  level: 'info' | 'warning' | 'error'
+  event: string
+  message: string
+  created_at: string
+}
+
+export interface CrawlResult {
+  id: number
+  task_id: number
+  job_id?: number | null
+  title?: string
+  company?: string
+  salary?: string
+  city?: string
+  outcome: 'inserted' | 'duplicate' | 'skipped'
+  message?: string | null
+  created_at: string
+}
+
+interface ListResponse<T> { items: T[]; count: number }
+
+export async function getCookieStatus() {
+  return (await http.get<CookieStatus>('/api/crawl/cookies/status')).data
+}
+
+export async function listCookieHistory(limit = 20) {
+  return (await http.get<ListResponse<CookieHistoryRecord>>('/api/crawl/cookies/history', { params: { limit } })).data
+}
+
+export async function saveCookie(content: string) {
+  return (await http.put<CookieHistoryRecord>('/api/crawl/cookies', { content })).data
+}
+
+export async function validateCurrentCookie() {
+  return (await http.post<CookieHistoryRecord>('/api/crawl/cookies/validate')).data
+}
+
+export async function createCrawlTask(payload: CrawlTaskPayload) {
+  return (await http.post<CrawlTask>('/api/crawl/tasks', payload)).data
+}
+
+export async function listCrawlTasks(limit = 10) {
+  return (await http.get<ListResponse<CrawlTask>>('/api/crawl/tasks', { params: { limit } })).data
+}
+
+export async function getCrawlTask(taskId: number) {
+  return (await http.get<CrawlTask>(`/api/crawl/tasks/${taskId}`)).data
+}
+
+export async function listCrawlTaskLogs(taskId: number, afterId = 0) {
+  return (await http.get<ListResponse<CrawlTaskLog>>(`/api/crawl/tasks/${taskId}/logs`, { params: { after_id: afterId } })).data
+}
+
+export async function listCrawlTaskResults(taskId: number, afterId = 0) {
+  return (await http.get<ListResponse<CrawlResult>>(`/api/crawl/tasks/${taskId}/results`, { params: { after_id: afterId } })).data
+}
+
+export async function pauseCrawlTask(taskId: number) {
+  return (await http.post<CrawlTask>(`/api/crawl/tasks/${taskId}/pause`)).data
+}
+
+export async function resumeCrawlTask(taskId: number) {
+  return (await http.post<CrawlTask>(`/api/crawl/tasks/${taskId}/resume`)).data
+}
+
+export async function stopCrawlTask(taskId: number) {
+  return (await http.post<CrawlTask>(`/api/crawl/tasks/${taskId}/stop`)).data
+}

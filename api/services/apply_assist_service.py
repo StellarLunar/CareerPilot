@@ -6,8 +6,8 @@ from openai import OpenAI  # 导入 OpenAI-compatible 客户端，用来调用 D
 
 from api.config import AI_API_KEY_NAMES, AI_BASE_URL_NAMES, AI_MODEL_NAMES, get_config_value  # 导入 AI 配置读取函数
 from api.db import row_to_dict  # 导入 SQLite 行对象转字典函数
+from api.services.cookie_service import apply_cookie_list, load_active_cookies
 from boss.browser import create_browser_page  # 导入现有 DrissionPage 页面创建函数
-from boss.cookies import apply_boss_cookies  # 导入现有 BOSS Cookie 注入函数
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]  # 计算项目根目录
@@ -184,7 +184,7 @@ def try_fill_boss_greeting(  # 打开 BOSS 页面并尝试填入打招呼语，�
     job_url: str,
     greeting_text: str,
     page_factory=create_browser_page,
-    cookie_applier=apply_boss_cookies,
+    cookie_applier=None,
     cookie_path: str = str(COOKIE_PATH),
     sleep_func=time.sleep,
 ) -> dict:
@@ -193,7 +193,11 @@ def try_fill_boss_greeting(  # 打开 BOSS 页面并尝试填入打招呼语，�
 
     try:  # 捕获浏览器自动化过程中的非预期异常
         page = page_factory()  # 创建或接管 DrissionPage 浏览器页面
-        cookie_applier(page, cookie_path)  # 注入已有 BOSS Cookie
+        if cookie_applier is not None:  # 兼容测试或旧调用显式传入的文件 Cookie 注入器
+            cookie_applier(page, cookie_path)
+        else:
+            cookies, _storage_source = load_active_cookies()  # 默认统一从数据库活动记录读取，失败时回退文件
+            apply_cookie_list(page, cookies)
         page.get(job_url)  # 打开目标岗位页面
 
         if hasattr(page, "wait"):  # DrissionPage 页面具备 wait 对象
