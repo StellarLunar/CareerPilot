@@ -1,27 +1,45 @@
-#负责 SQLite 连接、DB_PATH、row_to_dict
+import sqlite3
+from pathlib import Path
 
-from pathlib import Path  # 导入 Path，用来定位项目根目录和数据库文件路径
-
-import sqlite3  # 导入 sqlite3，用来连接本地 SQLite 数据库
-
-from fastapi import HTTPException  # 导入 HTTPException，用来在数据库缺失时返回接口错误
+from fastapi import HTTPException
 
 
-PROJECT_ROOT = Path(__file__).resolve().parents[1]  # 获取 CareerPilot 项目根目录
-
-DB_PATH = PROJECT_ROOT / "data" / "career_pilot.db"  # 拼出 SQLite 数据库文件路径
-
-
-def get_db_connection() -> sqlite3.Connection:  # 定义函数，用来创建 SQLite 数据库连接
-    if not DB_PATH.exists():  # 判断数据库文件是否不存在
-        raise HTTPException(status_code=500, detail=f"数据库不存在: {DB_PATH}")  # 返回数据库缺失错误
-
-    conn = sqlite3.connect(str(DB_PATH))  # 连接 SQLite 数据库
-
-    conn.row_factory = sqlite3.Row  # 让查询结果可以按字段名读取
-
-    return conn  # 返回数据库连接对象
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+DB_PATH = PROJECT_ROOT / "data" / "career_pilot.db"
 
 
-def row_to_dict(row: sqlite3.Row) -> dict:  # 定义函数，把 SQLite 行对象转成普通字典
-    return dict(row)  # 返回普通 Python 字典
+def get_db_connection() -> sqlite3.Connection:
+    if not DB_PATH.exists():
+        raise HTTPException(status_code=500, detail=f"数据库不存在：{DB_PATH}")
+    conn = sqlite3.connect(str(DB_PATH))
+    conn.row_factory = sqlite3.Row
+    expose_cleaned_jobs_as_jobs(conn)
+    return conn
+
+
+def row_to_dict(row: sqlite3.Row) -> dict:
+    return dict(row)
+
+
+def expose_cleaned_jobs_as_jobs(conn: sqlite3.Connection) -> None:
+    """让现有岗位业务接口只读取最终岗位表，同时保持原有查询名称兼容。"""
+    exists = conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='cleaned_jobs'").fetchone()
+    if not exists:
+        return
+    conn.executescript(
+        """
+        DROP VIEW IF EXISTS temp.jobs;
+        CREATE TEMP VIEW jobs AS SELECT * FROM main.cleaned_jobs;
+        CREATE TEMP TRIGGER jobs_business_update
+        INSTEAD OF UPDATE ON jobs
+        BEGIN
+            UPDATE cleaned_jobs
+            SET review_status = NEW.review_status,
+                application_status = NEW.application_status,
+                applied_at = NEW.applied_at,
+                notes = NEW.notes,
+                updated_at = CURRENT_TIMESTAMP
+            WHERE id = OLD.id;
+        END;
+        """
+    )

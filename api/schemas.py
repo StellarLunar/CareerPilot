@@ -23,6 +23,7 @@ class CookieContentRequest(BaseModel):
 
 
 class CrawlTaskCreateRequest(BaseModel):
+    career_type_id: int = Field(gt=0)
     keyword: str = Field(min_length=1, max_length=100)
     city: str = Field(min_length=1, max_length=30)
     limit: int = Field(ge=1, le=30)

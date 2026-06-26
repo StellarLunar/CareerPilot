@@ -6,6 +6,7 @@ from api.routes.jobs import router as jobs_router  # 导入岗位相关路由
 from api.routes.resumes import router as resumes_router  # 导入简历库相关路由
 from api.routes.crawl import router as crawl_router, task_service as crawl_task_service
 from api.services.cookie_service import ensure_cookie_schema
+from api.routes.cleaning import router as cleaning_router, service as cleaning_service
 
 
 
@@ -14,6 +15,7 @@ app = FastAPI(title="CareerPilot API")  # 创建 FastAPI 应用对象
 ensure_cookie_schema(DB_PATH)
 crawl_task_service.ensure_schema()
 crawl_task_service.fail_interrupted_tasks()
+cleaning_service.ensure_schema()
 
 
 app.add_middleware(  # 给后端添加跨域配置
@@ -33,6 +35,7 @@ app.include_router(jobs_router)  # 挂载岗位相关接口路由
 app.include_router(ai_router)  # 挂载 AI 相关接口路由
 app.include_router(resumes_router)  # 挂载简历库相关接口路由
 app.include_router(crawl_router)
+app.include_router(cleaning_router)
 
 
 @app.get("/api/health")  # 定义健康检查接口

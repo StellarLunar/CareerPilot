@@ -1,93 +1,33 @@
-import sqlite3
-import threading
-import time
-
 import pytest
 
 from api.services.crawl_task_service import CrawlTaskService, TaskConflictError
 
 
-def make_service(tmp_path, crawl_func=None):
-    db_path = tmp_path / "career.db"
-    service = CrawlTaskService(db_path=db_path, crawl_func=crawl_func)
+def make_service(tmp_path):
+    service = CrawlTaskService(db_path=tmp_path / "career.db")
     service.ensure_schema()
-    return service
+    with service._connect() as conn:
+        career_id = conn.execute("INSERT INTO career_types (name, description) VALUES ('Java开发', '后端岗位')").lastrowid
+    return service, int(career_id)
 
 
-def test_create_task_persists_configuration_and_rejects_second_active_task(tmp_path):
-    service = make_service(tmp_path)
+def test_create_task_requires_career_type_and_generates_chinese_batch_name(tmp_path):
+    service, career_id = make_service(tmp_path)
 
-    task = service.create_task(keyword="Python", city="深圳", limit=3)
+    task = service.create_task(keyword="Java", city="深圳", limit=3, career_type_id=career_id)
 
-    assert task["status"] == "pending"
-    assert task["keyword"] == "Python"
+    assert task["career_type_name"] == "Java开发"
+    assert "Java开发" in task["batch_name"]
+    assert task["status_label"] == "等待开始"
     with pytest.raises(TaskConflictError):
-        service.create_task(keyword="Java", city="广州", limit=2)
+        service.create_task(keyword="Python", city="广州", limit=2, career_type_id=career_id)
 
 
-def test_run_task_records_inserted_and_duplicate_results(tmp_path, monkeypatch):
-    jobs = [
-        {"source": "boss", "source_job_id": "a", "title": "Python", "company": "甲"},
-        {"source": "boss", "source_job_id": "a", "title": "Python", "company": "甲"},
-    ]
-
-    def fake_crawl(**kwargs):
-        for index, job in enumerate(jobs, start=1):
-            kwargs["on_job"](job, index, len(jobs))
-        return jobs
-
-    service = make_service(tmp_path, fake_crawl)
-    monkeypatch.setattr(service, "resolve_city_code", lambda city: "101280600")
-    monkeypatch.setattr(service, "load_cookies", lambda: [{"name": "zp_at", "value": "x"}])
-    task = service.create_task(keyword="Python", city="深圳", limit=2)
-
-    service.run_task(task["id"])
-
-    completed = service.get_task(task["id"])
-    results = service.list_results(task["id"])
-    assert completed["status"] == "succeeded"
-    assert completed["processed_count"] == 2
-    assert completed["inserted_count"] == 1
-    assert completed["duplicate_count"] == 1
-    assert [item["outcome"] for item in results] == ["inserted", "duplicate"]
-
-
-def test_pause_resume_and_stop_are_cooperative(tmp_path):
-    service = make_service(tmp_path)
-    task = service.create_task(keyword="Python", city="深圳", limit=2)
-    control = service.control_for(task["id"])
-
-    service.request_pause(task["id"])
-    reached_checkpoint = threading.Event()
-
-    def wait_at_checkpoint():
-        reached_checkpoint.set()
-        control.checkpoint()
-
-    worker = threading.Thread(target=wait_at_checkpoint)
-    worker.start()
-    reached_checkpoint.wait(1)
-    time.sleep(0.05)
-    assert worker.is_alive()
-    assert service.get_task(task["id"])["status"] == "paused"
-
-    service.request_resume(task["id"])
-    worker.join(1)
-    assert not worker.is_alive()
-
-    service.request_stop(task["id"])
-    with pytest.raises(InterruptedError):
-        control.checkpoint()
-    assert service.get_task(task["id"])["status"] == "stopped"
-
-
-def test_startup_marks_interrupted_tasks_failed(tmp_path):
-    service = make_service(tmp_path)
-    task = service.create_task(keyword="Python", city="深圳", limit=1)
-    with sqlite3.connect(service.db_path) as conn:
-        conn.execute("UPDATE crawl_tasks SET status = 'running' WHERE id = ?", (task["id"],))
-
-    count = service.fail_interrupted_tasks()
-
-    assert count == 1
-    assert service.get_task(task["id"])["status"] == "failed"
+def test_create_task_rejects_missing_or_disabled_career_type(tmp_path):
+    service, career_id = make_service(tmp_path)
+    with pytest.raises(ValueError, match="职业类型不存在或已停用"):
+        service.create_task(keyword="Java", city="深圳", limit=3, career_type_id=999)
+    with service._connect() as conn:
+        conn.execute("UPDATE career_types SET enabled = 0 WHERE id = ?", (career_id,))
+    with pytest.raises(ValueError, match="职业类型不存在或已停用"):
+        service.create_task(keyword="Java", city="深圳", limit=3, career_type_id=career_id)

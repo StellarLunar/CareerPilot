@@ -28,6 +28,7 @@ export interface CookieHistoryRecord {
 }
 
 export interface CrawlTaskPayload {
+  career_type_id: number
   keyword: string
   city: string
   limit: number
@@ -36,12 +37,16 @@ export interface CrawlTaskPayload {
 
 export interface CrawlTask {
   id: number
+  career_type_id: number
+  career_type_name: string
+  batch_name: string
   source?: string
   keyword: string
   city: string
   city_code?: string | null
   limit: number
   status: CrawlTaskStatus
+  status_label: string
   processed_count: number
   inserted_count: number
   duplicate_count: number
@@ -71,6 +76,7 @@ export interface CrawlResult {
   salary?: string
   city?: string
   outcome: 'inserted' | 'duplicate' | 'skipped'
+  outcome_label: string
   message?: string | null
   created_at: string
 }

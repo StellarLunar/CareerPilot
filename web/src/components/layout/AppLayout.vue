@@ -216,6 +216,10 @@ function exportJobs() { // 定义导出岗位函数
             <el-icon><DataBoard /></el-icon> <!-- 数据抓取图标 -->
             <span>数据抓取</span> <!-- 数据抓取文字 -->
           </RouterLink> <!-- 数据抓取导航结束 -->
+          <RouterLink class="nav-link" active-class="active" to="/cleaning">
+            <el-icon><Tickets /></el-icon>
+            <span>清洗中心</span>
+          </RouterLink>
           <RouterLink class="nav-link" active-class="active" to="/settings"> <!-- 设置导航 -->
             <el-icon><Setting /></el-icon> <!-- 设置图标 -->
             <span>设置</span> <!-- 设置文字 -->

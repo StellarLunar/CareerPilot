@@ -17,6 +17,7 @@ data/*.db
 data/*.sqlite
 data/cookies/
 data/exports/
+data/backups/
 cookies.json
 credential.json
 *.log
